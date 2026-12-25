@@ -43,8 +43,8 @@ Public JitPack Maven coordinate:
 </repositories>
 <dependency>
   <groupId>com.github.BusioMeister.virtual-waypoints</groupId>
-  <artifactId>api</artifactId>
-  <version>v1.1.0</version>
+  <artifactId>virtual-waypoints-api</artifactId>
+  <version>v1.1.1</version>
   <scope>provided</scope>
 </dependency>
 ```
@@ -55,7 +55,7 @@ For a local checkout, the equivalent is:
 <dependency>
   <groupId>dev.busio</groupId>
   <artifactId>virtual-waypoints-api</artifactId>
-  <version>1.1.0</version>
+  <version>1.1.1</version>
   <scope>provided</scope>
 </dependency>
 ```
