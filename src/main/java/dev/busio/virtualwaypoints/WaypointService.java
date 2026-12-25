@@ -262,7 +262,7 @@ public final class WaypointService implements Listener, AutoCloseable {
         }
         if (!text.equals(instance.lastText) || Math.abs(scale - instance.lastScale) > 0.01f
                 || instance.lastTeleportDuration != teleportDuration) {
-            renderer.metadata(player, instance.entityId, component(instance.id, actualDistance, focused), scale,
+            renderer.metadata(player, instance.entityId, text, scale,
                     INTERPOLATION_DURATION, teleportDuration);
             instance.lastText = text;
             instance.lastScale = scale;

@@ -19,7 +19,7 @@ Small, standalone Paper plugin for personal virtual waypoints. Markers are clien
 
 ## Install
 
-1. Download `VirtualWaypoints-1.0.0.jar` from the Releases page.
+1. Download the latest `VirtualWaypoints-*.jar` from the Releases page.
 2. Put it and PacketEvents in the server's `plugins/` directory.
 3. Start or restart the server.
 
@@ -51,7 +51,7 @@ On Windows:
 .\mvnw.cmd --batch-mode verify
 ```
 
-The plugin JAR is written to `target/VirtualWaypoints-1.0.0.jar`.
+The plugin JAR is written to `target/VirtualWaypoints-<version>.jar`.
 
 ## License
 

@@ -6,7 +6,7 @@
 
     <groupId>dev.busio</groupId>
     <artifactId>virtual-waypoints</artifactId>
-    <version>1.0.0</version>
+    <version>1.0.1</version>
     <name>Virtual Waypoints</name>
     <description>Player-only projected waypoints for Paper, rendered with PacketEvents.</description>
 
