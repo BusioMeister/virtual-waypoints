@@ -1,5 +1,7 @@
 package dev.busio.virtualwaypoints;
 
+import dev.busio.virtualwaypoints.api.VirtualWaypointsApi;
+import dev.busio.virtualwaypoints.api.WaypointMode;
 import com.github.retrooper.packetevents.PacketEvents;
 import com.github.retrooper.packetevents.event.PacketListenerAbstract;
 import com.github.retrooper.packetevents.event.PacketSendEvent;
@@ -28,7 +30,7 @@ import java.util.UUID;
 /**
  * Personal virtual waypoints rendered only to their owning player.
  */
-public final class WaypointService implements Listener, AutoCloseable {
+public final class WaypointService implements VirtualWaypointsApi, Listener, AutoCloseable {
     private static final double FOCUS_ANGLE_DEGREES = 4.5;
     private static final int DEFAULT_UPDATE_TICKS = 1;
     private static final int DEFAULT_TELEPORT_DURATION = 1;

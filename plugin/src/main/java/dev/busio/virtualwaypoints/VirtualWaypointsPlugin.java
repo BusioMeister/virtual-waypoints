@@ -1,6 +1,8 @@
 package dev.busio.virtualwaypoints;
 
+import dev.busio.virtualwaypoints.api.VirtualWaypointsApi;
 import org.bukkit.command.PluginCommand;
+import org.bukkit.plugin.ServicePriority;
 import org.bukkit.plugin.java.JavaPlugin;
 
 public final class VirtualWaypointsPlugin extends JavaPlugin {
@@ -15,6 +17,8 @@ public final class VirtualWaypointsPlugin extends JavaPlugin {
         }
 
         waypointService = new WaypointService(this);
+        getServer().getServicesManager().register(
+                VirtualWaypointsApi.class, waypointService, this, ServicePriority.Normal);
         getServer().getPluginManager().registerEvents(waypointService, this);
         WaypointCommand executor = new WaypointCommand(waypointService);
         PluginCommand command = getCommand("waypoint");
@@ -28,6 +32,9 @@ public final class VirtualWaypointsPlugin extends JavaPlugin {
 
     @Override
     public void onDisable() {
-        if (waypointService != null) waypointService.close();
+        if (waypointService != null) {
+            getServer().getServicesManager().unregister(VirtualWaypointsApi.class, waypointService);
+            waypointService.close();
+        }
     }
 }

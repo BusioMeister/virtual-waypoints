@@ -1,4 +1,4 @@
-package dev.busio.virtualwaypoints;
+package dev.busio.virtualwaypoints.api;
 
 public enum WaypointMode {
     WORLD,

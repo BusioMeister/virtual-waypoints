@@ -1,5 +1,6 @@
 package dev.busio.virtualwaypoints;
 
+import dev.busio.virtualwaypoints.api.WaypointMode;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Location;
