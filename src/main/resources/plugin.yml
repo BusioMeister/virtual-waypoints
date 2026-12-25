@@ -1,0 +1,16 @@
+name: VirtualWaypoints
+version: 1.0.0
+main: dev.busio.virtualwaypoints.VirtualWaypointsPlugin
+api-version: '26.1'
+softdepend: [packetevents]
+description: Player-only virtual waypoints rendered with PacketEvents.
+commands:
+  waypoint:
+    aliases: [wp]
+    description: Create and manage personal virtual waypoints.
+    usage: /waypoint
+    permission: virtualwaypoints.use
+permissions:
+  virtualwaypoints.use:
+    description: Use personal virtual waypoints.
+    default: true
