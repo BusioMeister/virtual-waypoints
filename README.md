@@ -63,7 +63,7 @@ The custom clickable GUI and packet handling are bundled into the plugin. A serv
 - Players may use the regular Minecraft Java client; **no client mod or mod loader is required**.
 - Install only one VirtualWaypoints JAR. PacketEvents and the built-in Glyphwork GUI are bundled; do not install separate copies alongside it.
 
-The visual GUI uses a small server resource pack. The plugin offers it to players automatically. If the pack is unavailable or a player's pack breaks the pixel UI, `/glyphwork display plain` switches to the vanilla dialog.
+The GUI and waypoint visual assets are bundled into one resource pack inside the plugin JAR. The plugin offers it to players automatically; you do not need to upload a separate ZIP to MediaFire. For a public server, make the plugin's built-in pack server reachable (default port `8765`) and set the public URL below. If a player's pack breaks the pixel UI, `/glyphwork display plain` switches to the vanilla dialog.
 
 ## Install
 

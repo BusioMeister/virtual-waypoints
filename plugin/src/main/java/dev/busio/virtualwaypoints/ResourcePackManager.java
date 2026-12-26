@@ -61,8 +61,8 @@ final class ResourcePackManager implements Listener {
 
     private void send(Player player) {
         if (url.isBlank()) {
-            if (!warnedMissing) {
-                plugin.getLogger().warning("Required resource pack is not active yet: configure "
+            if (required && !warnedMissing) {
+                plugin.getLogger().warning("The separately configured resource pack is required but missing: configure "
                         + "resource-pack.url and resource-pack.sha1 after publishing the tested pack.");
                 warnedMissing = true;
             }

@@ -6,7 +6,7 @@ theme: vanilla
 pack:
   hosting: embedded
   provided-loaded: always
-  include-source-pack: false
+  include-source-pack: true
   url: "http://127.0.0.1:8765/{sha1}.zip"
   send-on-join: true
   required: false
@@ -18,7 +18,7 @@ plain-dialog: true
 click-sound: ""
 icons:
   enabled: true
-  source-pack: auto
+  source-pack: "bundled-waypoints-pack.zip"
 date-format: "dd.MM.yyyy HH:mm"
 dialog-warning:
   icon: ""
@@ -32,12 +32,12 @@ heads:
 fonts: {}
 web: {}
 
-# Optional external resource pack for waypoint marker textures.
+# Optional extra resource pack. The VirtualWaypoints visual assets are already
+# bundled into the built-in GUI pack, so leave url blank for the normal setup.
 resource-pack:
-  # Configure these after publishing the tested zip to a stable HTTPS URL.
   url: ""
   sha1: ""
-  required: true
+  required: false
   prompt: "Virtual Waypoints needs its Survival Cartography resource pack."
 
 personal-waypoints:

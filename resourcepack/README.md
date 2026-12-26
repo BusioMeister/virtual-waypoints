@@ -11,6 +11,12 @@ Build the distributable archive with:
 python resourcepack/build_pack.py
 ```
 
+The build script updates both `resourcepack/VirtualWaypoints-Survival-Map.zip`
+and the copy bundled inside the plugin at
+`plugin/src/main/resources/bundled-waypoints-pack.zip`. The plugin merges that
+copy into its built-in GUI pack and serves it to players, so no separate file
+host is needed.
+
 Before building, regenerate the procedural assets with:
 
 ```powershell
@@ -18,5 +24,6 @@ python resourcepack/generate_icons.py
 python resourcepack/generate_ui.py
 ```
 
-The archive is local build output. Publish it only after client tests; configure
-its final HTTPS URL and SHA-1 in the plugin config after it has been uploaded.
+For a public server, the plugin's built-in resource-pack server must be reachable
+on its configured port (8765 by default); set `pack.url` to the server's public
+hostname as described in the main README.

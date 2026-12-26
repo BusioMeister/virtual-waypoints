@@ -37,6 +37,8 @@ public final class VirtualWaypointsPlugin extends GlyphworkPlugin {
         PacketEvents.getAPI().init();
         saveDefaultConfig();
         migrateGlyphworkData();
+        installBundledResourcePack();
+        enableBundledResourcePackForExistingConfigs();
         super.onEnable();
         if (!isEnabled()) return;
         if (getServer().getPluginManager().getPlugin("Glyphwork") != null
@@ -67,6 +69,29 @@ public final class VirtualWaypointsPlugin extends GlyphworkPlugin {
         command.setExecutor(executor);
         command.setTabCompleter(executor);
         getLogger().info("Virtual Waypoints enabled.");
+    }
+
+    private void installBundledResourcePack() {
+        Path bundledPack = getDataFolder().toPath().resolve("bundled-waypoints-pack.zip");
+        if (Files.exists(bundledPack)) return;
+        saveResource("bundled-waypoints-pack.zip", false);
+        getLogger().info("Installed bundled waypoint resource pack.");
+    }
+
+    /**
+     * Existing installs have the old Glyphwork defaults (no source pack). Opt those default configs
+     * into the bundled pack; leave an administrator's explicit source-pack choice untouched.
+     */
+    private void enableBundledResourcePackForExistingConfigs() {
+        String source = getConfig().getString("icons.source-pack", "auto");
+        if (getConfig().getBoolean("pack.include-source-pack", false)
+                || (source != null && !source.isBlank() && !source.equalsIgnoreCase("auto"))) {
+            return;
+        }
+        getConfig().set("icons.source-pack", "bundled-waypoints-pack.zip");
+        getConfig().set("pack.include-source-pack", true);
+        saveConfig();
+        getLogger().info("Enabled the bundled waypoint resource pack in the built-in GUI pack.");
     }
 
     @Override

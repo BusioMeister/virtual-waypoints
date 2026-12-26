@@ -1,5 +1,5 @@
-e963eed5a4bf7209e85b957fd7532d940a10b7db7beb8a35d448fa2f214e141f  virtual-waypoints-api-1.2.0-java21.jar
-0fc47308f26d11cb3c1e0e7a44b56155f90ac4f8aa5fcc4e57f67b9f7642e43d  virtual-waypoints-api-1.2.0-sources.jar
-444cf0b28b6f621c20812003a1b3574dae79f595a4d968c0c0007f4bed949bab  virtual-waypoints-api-1.2.0.jar
-a9ddbcc97363d3552f07ff32bcfa1e23122c82dbf6992814d77ce3d386a0741e  VirtualWaypoints-1.2.0-paper-1.21.7-to-26.3.jar
-5a9dc57cd3484f2739c0f0496cc3de1f70563b4d84444c0303f408420d1606c4  VirtualWaypoints-1.2.0.jar
+bf8763710dd9c7cd6641faebed3fbfa65a5b5ae05ee80ee95d148ef92bdc594f  virtual-waypoints-api-1.2.0-java21.jar
+fe9a626f0b61afd3dc59d04b3c97ee691ba53cc2a78071420fc7b994a080e6a4  virtual-waypoints-api-1.2.0-sources.jar
+def8c9d29150b8bcbd5c8d5f70b4b8655996080bb1fe03988ddc2d136133bb35  virtual-waypoints-api-1.2.0.jar
+231745664bc0ed27a9c46ca1ed8bd442ce9c348be945336019833d536ef51fe3  VirtualWaypoints-1.2.0-paper-1.21.7-to-26.3.jar
+1d7d075c0b27a6889686eeeb7910c572feb431db7f890391e82fb83599b1e7b9  VirtualWaypoints-1.2.0.jar

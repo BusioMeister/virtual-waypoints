@@ -11,6 +11,8 @@
   artifact.
 - Provide a Java 21 compatibility build compiled against Paper 1.21.7 alongside
   the Java 25 build for Paper 26.3.
+- Bundle the waypoint visual resource pack inside the plugin and merge it into
+  the built-in GUI pack, removing the need for separate file hosting.
 
 ## 1.1.1
 
