@@ -9,6 +9,7 @@ import de.flyingfinger.glyphwork.api.ListView;
 import de.flyingfinger.glyphwork.api.Panel;
 import de.flyingfinger.glyphwork.api.Scene;
 import de.flyingfinger.glyphwork.api.Slider;
+import de.flyingfinger.glyphwork.dialog.DialogFactory;
 import dev.busio.virtualwaypoints.api.WaypointFeature;
 import dev.busio.virtualwaypoints.api.WaypointMode;
 import dev.busio.virtualwaypoints.api.WaypointStyle;
@@ -343,7 +344,7 @@ final class GlyphworkWaypointGui implements Listener {
         position.setY(Math.clamp(position.getBlockY() + 2, world.getMinHeight(), world.getMaxHeight() - 1));
 
         signInputs.put(player.getUniqueId(), new SignInput(position, draft, click, submit));
-        player.closeDialog();
+        DialogFactory.close(player);
         player.sendBlockChange(position, Material.OAK_SIGN.createBlockData());
         player.sendSignChange(position, lines);
         player.openVirtualSign(Position.block(position), Side.FRONT);

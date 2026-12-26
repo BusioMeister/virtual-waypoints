@@ -168,7 +168,7 @@ public final class GlyphworkService implements Glyphwork {
             s.stopRefresh();
             closedHook(player, s, top, de.flyingfinger.glyphwork.api.CloseReason.CLOSED_BY_CODE);
         }
-        player.closeDialog();
+        DialogFactory.close(player);
     }
 
     @Override
@@ -340,7 +340,7 @@ public final class GlyphworkService implements Glyphwork {
         s.aside = false;
         Scene scene = s.stack.peek();
         if (scene == null) {
-            player.closeDialog();
+            DialogFactory.close(player);
             return;
         }
         int generation = redraw ? s.generation : ++s.generation;

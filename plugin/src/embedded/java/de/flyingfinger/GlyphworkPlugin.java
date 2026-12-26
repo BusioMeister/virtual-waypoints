@@ -625,7 +625,7 @@ public class GlyphworkPlugin extends JavaPlugin implements Listener {
             buttons.add(new DialogFactory.FallbackButton(Component.text(label), null,
                 () -> getServer().getScheduler().runTask(this, () -> {
                     setDisplay(player, m);
-                    player.closeDialog();
+                    DialogFactory.close(player);
                 })));
         }
         DialogFactory.show(player, DialogFactory.fallback(msg().get(player, "display.title"), lines, buttons,

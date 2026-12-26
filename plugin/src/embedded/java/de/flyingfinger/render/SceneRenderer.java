@@ -33,8 +33,6 @@ import de.flyingfinger.glyphwork.font.VanillaText;
 import de.flyingfinger.glyphwork.theme.Frame;
 import de.flyingfinger.glyphwork.theme.Theme;
 import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.object.ObjectContents;
-import net.kyori.adventure.text.object.PlayerHeadObjectContents;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.event.HoverEvent;
@@ -365,15 +363,44 @@ public final class SceneRenderer {
         try {
             java.util.UUID id = java.util.UUID.fromString(who);
             org.bukkit.entity.Player online = org.bukkit.Bukkit.getServer() == null ? null : org.bukkit.Bukkit.getPlayer(id);
-            return online instanceof PlayerHeadObjectContents.SkinSource src
-                ? Component.object(ObjectContents.playerHead(src)) : Component.object(ObjectContents.playerHead(id));
+            return headComponent(who, id, online);
         } catch (IllegalArgumentException notUuid) {
             if (!who.matches("[A-Za-z0-9_]{1,16}")) {
                 return null;
             }
             org.bukkit.entity.Player online = org.bukkit.Bukkit.getServer() == null ? null : org.bukkit.Bukkit.getPlayerExact(who);
-            return online instanceof PlayerHeadObjectContents.SkinSource src
-                ? Component.object(ObjectContents.playerHead(src)) : Component.object(ObjectContents.playerHead(who));
+            return headComponent(who, null, online);
+        }
+    }
+
+    /**
+     * Adventure's player-head object contents are available on newer Paper APIs. Resolve them
+     * reflectively so the rest of the GUI still compiles on Paper 1.21.8; older APIs show the
+     * player's name in place of the head icon.
+     */
+    private static Component headComponent(String name, java.util.UUID id,
+                                           org.bukkit.entity.Player online) {
+        try {
+            Class<?> objectContents = Class.forName("net.kyori.adventure.text.object.ObjectContents");
+            Object contents;
+            if (online != null) {
+                Class<?> skinSource = Class.forName(
+                    "net.kyori.adventure.text.object.PlayerHeadObjectContents$SkinSource");
+                if (skinSource.isInstance(online)) {
+                    contents = objectContents.getMethod("playerHead", skinSource).invoke(null, online);
+                } else {
+                    contents = id == null
+                        ? objectContents.getMethod("playerHead", String.class).invoke(null, name)
+                        : objectContents.getMethod("playerHead", java.util.UUID.class).invoke(null, id);
+                }
+            } else {
+                contents = id == null
+                    ? objectContents.getMethod("playerHead", String.class).invoke(null, name)
+                    : objectContents.getMethod("playerHead", java.util.UUID.class).invoke(null, id);
+            }
+            return (Component) Component.class.getMethod("object", objectContents).invoke(null, contents);
+        } catch (ReflectiveOperationException | LinkageError unavailable) {
+            return Component.text(name);
         }
     }
 

@@ -57,17 +57,23 @@ The custom clickable GUI and packet handling are bundled into the plugin. A serv
 
 ## Requirements
 
-- **Paper 26.3** (tested) running **Java 25**.
+- **Paper 1.21.7 through 26.3**. Choose the matching JAR below:
+  - For Paper **1.21.7 or newer**, use the Java 21 compatibility build.
+  - For Paper **26.3**, the current Java 25 build is also available.
 - Players may use the regular Minecraft Java client; **no client mod or mod loader is required**.
-- Install only `VirtualWaypoints-1.2.0.jar`. PacketEvents and the built-in Glyphwork GUI are bundled; do not install separate copies alongside this JAR.
+- Install only one VirtualWaypoints JAR. PacketEvents and the built-in Glyphwork GUI are bundled; do not install separate copies alongside it.
 
 The visual GUI uses a small server resource pack. The plugin offers it to players automatically. If the pack is unavailable or a player's pack breaks the pixel UI, `/glyphwork display plain` switches to the vanilla dialog.
 
 ## Install
 
-1. Download [`VirtualWaypoints-1.2.0.jar`](release/v1.2.0/VirtualWaypoints-1.2.0.jar).
+1. Download the JAR that matches your server:
+   - **Paper 1.21.7–26.3:** [`VirtualWaypoints-1.2.0-paper-1.21.7-to-26.3.jar`](release/v1.2.0/VirtualWaypoints-1.2.0-paper-1.21.7-to-26.3.jar)
+   - **Paper 26.3, Java 25:** [`VirtualWaypoints-1.2.0.jar`](release/v1.2.0/VirtualWaypoints-1.2.0.jar)
 2. Put it in the server's `plugins/` directory.
 3. Restart the server.
+
+The oldest buildable version is **Paper 1.21.7**. Paper 1.21.0–1.21.6 do not expose the dialog API required by the bundled GUI, so those versions are not supported by these builds. The compatibility JAR is compiled and tested against the Paper 1.21.7 API; the current JAR is built against Paper 26.3.
 
 ### Updating from the older multi-plugin setup
 
@@ -144,6 +150,7 @@ Supported values: `CREATE`, `EDIT`, `DELETE`, `LOAD`, `SETTINGS`, and `DEATH_MAR
 The regular server install needs only the main plugin JAR. The separate API JAR below is for developers compiling another plugin against the public service:
 
 - [API binary — `virtual-waypoints-api-1.2.0.jar`](release/v1.2.0/virtual-waypoints-api-1.2.0.jar)
+- [Java 21 API binary — `virtual-waypoints-api-1.2.0-java21.jar`](release/v1.2.0/virtual-waypoints-api-1.2.0-java21.jar) for integrations targeting Paper 1.21.7–26.3
 - [API source — `virtual-waypoints-api-1.2.0-sources.jar`](release/v1.2.0/virtual-waypoints-api-1.2.0-sources.jar)
 
 Install the downloaded API into your local Maven repository:
@@ -212,6 +219,15 @@ Build outputs:
 - `plugin/target/VirtualWaypoints-1.2.0.jar` — the all-in-one server plugin.
 - `api/target/virtual-waypoints-api-1.2.0.jar` — API binary.
 - `api/target/virtual-waypoints-api-1.2.0-sources.jar` — API sources.
+
+For the Java 21 compatibility build, build against Paper 1.21.7:
+
+```powershell
+.\mvnw.cmd --batch-mode clean verify `
+  "-Dpaper.version=1.21.7-R0.1-SNAPSHOT" `
+  "-Dmaven.compiler.release=21" `
+  "-Dplugin.api-version=1.21"
+```
 
 ## License
 

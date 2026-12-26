@@ -9,6 +9,8 @@
   files non-destructively when upgrading from the former multi-plugin setup.
 - Keep the public VirtualWaypoints API available as a separate developer
   artifact.
+- Provide a Java 21 compatibility build compiled against Paper 1.21.7 alongside
+  the Java 25 build for Paper 26.3.
 
 ## 1.1.1
 

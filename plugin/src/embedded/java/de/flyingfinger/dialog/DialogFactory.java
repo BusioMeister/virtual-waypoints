@@ -277,7 +277,7 @@ public final class DialogFactory {
     private static ActionButton exitButton(@Nullable Component label, Runnable onExit, ClickCallback.Options callbacks) {
         return ActionButton.builder(label != null ? label : Component.text("Close"))
             .action(DialogAction.customClick((view, audience) -> {
-                audience.closeDialog();
+                close(audience);
                 onExit.run();
             }, callbacks))
             .build();
@@ -297,5 +297,17 @@ public final class DialogFactory {
 
     public static void show(Audience audience, Dialog dialog) {
         audience.showDialog(dialog);
+    }
+
+    /**
+     * Paper added closeDialog to Audience after the first dialog API releases. Keep the GUI source
+     * binary-compatible with earlier dialog-capable Paper versions by resolving it when available.
+     */
+    public static void close(Audience audience) {
+        try {
+            Audience.class.getMethod("closeDialog").invoke(audience);
+        } catch (ReflectiveOperationException | RuntimeException ignored) {
+            // Older Paper closes the dialog as part of the callback or when another screen opens.
+        }
     }
 }
