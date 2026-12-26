@@ -1,4 +1,4 @@
-# VirtualWaypoints
+# VirtualWaypoints — Paper 1.21.7–26.3
 
 <p align="center">
   <strong>One server plugin. No Forge. No client-side minimap mod.</strong><br>
