@@ -25,8 +25,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 final class WaypointRenderer {
     private static final AtomicInteger ENTITY_IDS = new AtomicInteger(-1_500_000_000);
-    private static final byte DISPLAY_FLAGS = 0x03; // shadow + see-through; default centered alignment
-    private static final int TEXT_BACKGROUND_COLOR = 0xA0000000; // translucent black, ARGB
+    private static final byte DISPLAY_FLAGS = 0x03; // bit 0 = shadow, bit 1 = see-through
 
     int nextEntityId() {
         int next = ENTITY_IDS.getAndDecrement();
@@ -37,10 +36,10 @@ final class WaypointRenderer {
     }
 
     void spawn(Player player, int entityId, Location location, Component text, float scale,
-               int interpolationDuration, int teleportDuration) {
+               int interpolationDuration, int teleportDuration, int backgroundArgb) {
         send(player, new WrapperPlayServerSpawnEntity(entityId, Optional.of(UUID.randomUUID()), EntityTypes.TEXT_DISPLAY,
                 vector(location), 0.0f, 0.0f, 0.0f, 0, Optional.empty()));
-        sendMetadata(player, entityId, text, scale, interpolationDuration, teleportDuration);
+        sendMetadata(player, entityId, text, scale, interpolationDuration, teleportDuration, backgroundArgb);
     }
 
     void move(Player player, int entityId, Location location, boolean onGround) {
@@ -48,8 +47,8 @@ final class WaypointRenderer {
     }
 
     void metadata(Player player, int entityId, Component text, float scale,
-                  int interpolationDuration, int teleportDuration) {
-        sendMetadata(player, entityId, text, scale, interpolationDuration, teleportDuration);
+                  int interpolationDuration, int teleportDuration, int backgroundArgb) {
+        sendMetadata(player, entityId, text, scale, interpolationDuration, teleportDuration, backgroundArgb);
     }
 
     void destroy(Player player, int entityId) {
@@ -57,7 +56,7 @@ final class WaypointRenderer {
     }
 
     private void sendMetadata(Player player, int entityId, Component text, float scale,
-                              int interpolationDuration, int teleportDuration) {
+                              int interpolationDuration, int teleportDuration, int backgroundArgb) {
         List<EntityData<?>> metadata = new ArrayList<>(20);
         metadata.add(data(0, EntityDataTypes.BYTE, (byte) 0));
         metadata.add(data(5, EntityDataTypes.BOOLEAN, true));
@@ -83,7 +82,7 @@ final class WaypointRenderer {
         metadata.add(data(22, EntityDataTypes.INT, -1));
         metadata.add(data(23, EntityDataTypes.ADV_COMPONENT, text));
         metadata.add(data(24, EntityDataTypes.INT, 240));
-        metadata.add(data(25, EntityDataTypes.INT, TEXT_BACKGROUND_COLOR));
+        metadata.add(data(25, EntityDataTypes.INT, backgroundArgb));
         metadata.add(data(26, EntityDataTypes.BYTE, (byte) -1));
         metadata.add(data(27, EntityDataTypes.BYTE, DISPLAY_FLAGS));
         send(player, new WrapperPlayServerEntityMetadata(entityId, metadata));

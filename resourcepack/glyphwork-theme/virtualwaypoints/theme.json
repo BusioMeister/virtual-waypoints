@@ -1,0 +1,10 @@
+{
+  "name": "Virtual Waypoints",
+  "tileSize": 8,
+  "text": "#FFFFFF",
+  "frames": {
+    "panel": "panel.png",
+    "button": "button.png",
+    "slot": "slot.png"
+  }
+}

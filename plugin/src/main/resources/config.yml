@@ -1,0 +1,48 @@
+# Built-in Glyphwork GUI and resource-pack settings.
+config-version: 1
+language: auto
+fallback-language: en
+theme: vanilla
+pack:
+  hosting: embedded
+  provided-loaded: always
+  include-source-pack: false
+  url: "http://127.0.0.1:8765/{sha1}.zip"
+  send-on-join: true
+  required: false
+  min-height: 256
+pack-server:
+  bind: 0.0.0.0
+  port: 8765
+plain-dialog: true
+click-sound: ""
+icons:
+  enabled: true
+  source-pack: auto
+date-format: "dd.MM.yyyy HH:mm"
+dialog-warning:
+  icon: ""
+  icon-hover: ""
+players:
+  commands: true
+feeds:
+  cache: 10m
+heads:
+  skin-cache: 0
+fonts: {}
+web: {}
+
+# Optional external resource pack for waypoint marker textures.
+resource-pack:
+  # Configure these after publishing the tested zip to a stable HTTPS URL.
+  url: ""
+  sha1: ""
+  required: true
+  prompt: "Virtual Waypoints needs its Survival Cartography resource pack."
+
+personal-waypoints:
+  maximum-per-player: 50
+
+# Server-wide feature blocks, including for operators. Example: [LOAD].
+# Values: CREATE, EDIT, DELETE, LOAD, SETTINGS, DEATH_MARKERS.
+blocked-features: []

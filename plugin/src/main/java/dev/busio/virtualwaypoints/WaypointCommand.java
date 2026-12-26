@@ -1,30 +1,42 @@
 package dev.busio.virtualwaypoints;
 
+import dev.busio.virtualwaypoints.api.WaypointFeature;
 import dev.busio.virtualwaypoints.api.WaypointMode;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
+import org.bukkit.Bukkit;
 import org.bukkit.Location;
+import org.bukkit.OfflinePlayer;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.TabCompleter;
 import org.bukkit.entity.Player;
 
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
 public final class WaypointCommand implements CommandExecutor, TabCompleter {
     private final WaypointService service;
+    private final WaypointDialogs dialogs;
 
-    public WaypointCommand(WaypointService service) {
+    public WaypointCommand(WaypointService service, WaypointDialogs dialogs) {
         this.service = service;
+        this.dialogs = dialogs;
     }
 
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
-        if (args.length == 0) return usage(sender);
+        return run(sender, args);
+    }
+
+    private boolean run(CommandSender sender, String[] args) {
+        if (args.length == 0) return gui(sender);
         return switch (args[0].toLowerCase(Locale.ROOT)) {
+            case "gui", "menu", "list" -> gui(sender);
+            case "load" -> load(sender, args);
             case "create" -> create(sender, args);
             case "mode" -> mode(sender, args);
             case "distance" -> distance(sender, args);
@@ -34,6 +46,47 @@ public final class WaypointCommand implements CommandExecutor, TabCompleter {
             case "clear" -> clear(sender, args);
             default -> usage(sender);
         };
+    }
+
+    private boolean gui(CommandSender sender) {
+        if (!(sender instanceof Player player)) return playerOnly(sender);
+        dialogs.open(player);
+        return true;
+    }
+
+    private boolean load(CommandSender sender, String[] args) {
+        if (!(sender instanceof Player player)) return playerOnly(sender);
+        if (args.length != 2) {
+            sender.sendMessage(Component.text("/wp load <player>", NamedTextColor.YELLOW));
+            return true;
+        }
+        if (player.getName().equalsIgnoreCase(args[1])) {
+            service.showOwnWaypoints(player);
+            sender.sendMessage(Component.text("Showing your own waypoints.", NamedTextColor.GREEN));
+            return true;
+        }
+        if (!service.allowFeature(player, WaypointFeature.LOAD)) return true;
+
+        OfflinePlayer owner = Bukkit.getPlayerExact(args[1]);
+        if (owner == null) owner = Bukkit.getOfflinePlayerIfCached(args[1]);
+        if (owner == null) {
+            sender.sendMessage(Component.text("Player not found: " + args[1], NamedTextColor.RED));
+            return true;
+        }
+        try {
+            int count = service.loadWaypoints(player, owner);
+            if (count == 0) {
+                sender.sendMessage(Component.text(args[1] + " has no personal waypoints.", NamedTextColor.YELLOW));
+            } else {
+                sender.sendMessage(Component.text("Loaded " + count + " waypoint(s) from "
+                        + args[1] + " until logout.", NamedTextColor.GREEN));
+            }
+        } catch (SecurityException exception) {
+            sender.sendMessage(Component.text(exception.getMessage(), NamedTextColor.RED));
+        } catch (IOException exception) {
+            sender.sendMessage(Component.text("Could not load waypoints for " + args[1] + ".", NamedTextColor.RED));
+        }
+        return true;
     }
 
     private boolean create(CommandSender sender, String[] args) {
@@ -56,6 +109,7 @@ public final class WaypointCommand implements CommandExecutor, TabCompleter {
     private boolean mode(CommandSender sender, String[] args) {
         if (!(sender instanceof Player player)) return playerOnly(sender);
         if (args.length != 3) return usage(sender);
+        if (!service.allowFeature(player, WaypointFeature.EDIT)) return true;
         try {
             WaypointMode mode = WaypointMode.parse(args[2]);
             if (!service.setMode(player, args[1], mode)) {
@@ -76,6 +130,7 @@ public final class WaypointCommand implements CommandExecutor, TabCompleter {
             return true;
         }
         if (args.length != 2) return usage(sender);
+        if (sender instanceof Player player && !service.allowFeature(player, WaypointFeature.SETTINGS)) return true;
         try {
             service.projectionDistance(Double.parseDouble(args[1]));
             sender.sendMessage(Component.text("Projection distance set to " + service.projectionDistance()
@@ -93,6 +148,7 @@ public final class WaypointCommand implements CommandExecutor, TabCompleter {
             return true;
         }
         if (args.length != 2) return usage(sender);
+        if (sender instanceof Player player && !service.allowFeature(player, WaypointFeature.SETTINGS)) return true;
         try {
             service.updateTicks(Integer.parseInt(args[1]));
             sender.sendMessage(Component.text("Update interval set to every " + service.updateTicks()
@@ -110,6 +166,7 @@ public final class WaypointCommand implements CommandExecutor, TabCompleter {
             return true;
         }
         if (args.length != 2) return usage(sender);
+        if (sender instanceof Player player && !service.allowFeature(player, WaypointFeature.SETTINGS)) return true;
         try {
             service.teleportDuration(Integer.parseInt(args[1]));
             sender.sendMessage(Component.text("Teleport duration set to " + service.teleportDuration()
@@ -123,6 +180,7 @@ public final class WaypointCommand implements CommandExecutor, TabCompleter {
     private boolean remove(CommandSender sender, String[] args) {
         if (!(sender instanceof Player player)) return playerOnly(sender);
         if (args.length != 2) return usage(sender);
+        if (!service.allowFeature(player, WaypointFeature.DELETE)) return true;
         boolean removed = service.remove(player, args[1]);
         sender.sendMessage(Component.text(removed ? "Removed waypoint " + args[1] + "."
                 : "Waypoint not found: " + args[1], removed ? NamedTextColor.GREEN : NamedTextColor.RED));
@@ -132,6 +190,7 @@ public final class WaypointCommand implements CommandExecutor, TabCompleter {
     private boolean clear(CommandSender sender, String[] args) {
         if (!(sender instanceof Player player)) return playerOnly(sender);
         if (args.length != 1) return usage(sender);
+        if (!service.allowFeature(player, WaypointFeature.DELETE)) return true;
         sender.sendMessage(Component.text("Removed " + service.clear(player) + " waypoint(s).",
                 NamedTextColor.GREEN));
         return true;
@@ -151,6 +210,7 @@ public final class WaypointCommand implements CommandExecutor, TabCompleter {
     }
 
     private static boolean usage(CommandSender sender) {
+        sender.sendMessage(Component.text("/wp load <player>", NamedTextColor.YELLOW));
         sender.sendMessage(Component.text("/waypoint create <id> <x> <y> <z>", NamedTextColor.YELLOW));
         sender.sendMessage(Component.text("/waypoint mode <id> <world|projected>", NamedTextColor.YELLOW));
         sender.sendMessage(Component.text("/waypoint distance [blocks] · /waypoint update [ticks]",
@@ -162,9 +222,22 @@ public final class WaypointCommand implements CommandExecutor, TabCompleter {
 
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
+        return suggest(sender, args);
+    }
+
+    private List<String> suggest(CommandSender sender, String[] args) {
         if (args.length == 1) {
-            return prefix(List.of("create", "mode", "distance", "update", "teleportduration", "remove", "clear"),
-                    args[0]);
+            List<String> commands = new ArrayList<>(List.of("gui", "create", "mode", "distance", "update",
+                    "teleportduration", "remove", "clear"));
+            if (sender instanceof Player player && !service.isFeatureBlocked(player, WaypointFeature.LOAD)) {
+                commands.add("load");
+            }
+            return prefix(commands, args[0]);
+        }
+        if (args.length == 2 && args[0].equalsIgnoreCase("load") && sender instanceof Player player) {
+            if (service.isFeatureBlocked(player, WaypointFeature.LOAD)) return List.of();
+            return prefix(Bukkit.getOnlinePlayers().stream().filter(player::canSee)
+                    .map(Player::getName).sorted(String.CASE_INSENSITIVE_ORDER).toList(), args[1]);
         }
         if (args.length == 2 && sender instanceof Player player
                 && (args[0].equalsIgnoreCase("mode") || args[0].equalsIgnoreCase("remove"))) {

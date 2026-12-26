@@ -1,120 +1,218 @@
-# Virtual Waypoints
+# VirtualWaypoints
 
-Paper plugin **and public API library** for personal virtual waypoints. Markers are client-side `TextDisplay` packets sent with PacketEvents: the plugin does not spawn Bukkit entities or load the target chunk.
+<p align="center">
+  <strong>One server plugin. No Forge. No client-side minimap mod.</strong><br>
+  Add waypoint markers to a Paper server and keep playing with a regular Java client.
+</p>
 
-The repository is a Maven multi-module project:
+VirtualWaypoints adds personal, persistent waypoints to Minecraft. Markers are virtual text displays sent only to the player who owns them: they are not saved as Bukkit entities, do not modify the world, and do not load the destination chunk.
 
-- `api/` — `virtual-waypoints-api`, the stable integration surface for other plugins.
-- `plugin/` — `virtual-waypoints-paper`, the PacketEvents-backed implementation and `/waypoint` command.
+The custom clickable GUI and packet handling are bundled into the plugin. A server owner installs **one JAR**; players do not need Forge, Fabric, or a client mod. The GUI resource pack is offered by the server and can fall back to a plain vanilla dialog.
+
+## Screenshots
+
+<details open>
+<summary>Waypoint GUI and in-world markers</summary>
+
+| Waypoint list | Waypoint editor |
+|---|---|
+| ![Waypoint list with paging and controls](docs/screenshots/waypoint-list.png) | ![Waypoint editor with name, coordinates, mode and colors](docs/screenshots/waypoint-editor.png) |
+
+| Edit waypoint name | Enter coordinates |
+|---|---|
+| ![Native name input](docs/screenshots/waypoint-name-input.png) | ![Native coordinate input](docs/screenshots/waypoint-coordinates-input.png) |
+
+| Projection and distance | Markers in the world |
+|---|---|
+| ![Waypoint marker projected in front of the player](docs/screenshots/marker-projection.png) | ![Waypoint markers displayed in the world](docs/screenshots/waypoint-markers.png) |
+
+| Marker distance | Death marker |
+|---|---|
+| ![Waypoint label and distance](docs/screenshots/marker-label-distance.png) | ![Death marker visible at a distance](docs/screenshots/death-marker-far.png) |
+
+| Nearby death marker | Markers while exploring |
+|---|---|
+| ![Nearby death marker](docs/screenshots/death-marker-near.png) | ![Death and waypoint markers while exploring](docs/screenshots/death-marker-far.png) |
+
+| Waypoint settings | Adjusted projection distance |
+|---|---|
+| ![Waypoint settings screen](docs/screenshots/waypoint-settings.png) | ![Waypoint settings with a longer projection distance](docs/screenshots/waypoint-settings-distance.png) |
+
+| Death history |
+|---|
+| ![Death history screen and marker visibility toggle](docs/screenshots/death-history.png) |
+
+</details>
 
 ## Features
 
-- `PROJECTED` markers stay on the true 3D bearing and are clamped to a configurable runtime distance.
-- `WORLD` markers use their real coordinates.
-- Per-player visibility and personal waypoint lists.
-- Distance readout, target name while aiming at it, and a translucent text background.
-- Re-spawns a marker after the client unloads its owning chunk.
-- Live commands for projection distance, update interval, and teleport duration.
-- Bukkit `ServicesManager` registration so integrations depend on the API, not implementation classes.
+- **Projected markers** stay on the true bearing to the target and appear at a configurable distance in front of the player.
+- **World markers** appear at their actual coordinates.
+- Personal waypoint lists, labels, colors, visibility toggles, paging, editing, and multi-select deletion.
+- Up to three recent death locations; hide death markers without erasing the history.
+- Load another player's waypoints temporarily until logout (can be disabled by the server).
+- A custom click-and-type GUI with a plain vanilla-dialog fallback.
+- Server-side API for other plugins to create, style, remove, or temporarily block markers.
+- Existing waypoint YAML data remains readable. Upgrading from the former three-plugin setup imports Glyphwork settings and files without deleting the old folder.
 
 ## Requirements
 
-- Paper 26.3 (Java 25)
-- PacketEvents 2.14.0, installed as a separate server plugin
+- **Paper 26.3** (tested) running **Java 25**.
+- Players may use the regular Minecraft Java client; **no client mod or mod loader is required**.
+- Install only `VirtualWaypoints-1.2.0.jar`. PacketEvents and the built-in Glyphwork GUI are bundled; do not install separate copies alongside this JAR.
+
+The visual GUI uses a small server resource pack. The plugin offers it to players automatically. If the pack is unavailable or a player's pack breaks the pixel UI, `/glyphwork display plain` switches to the vanilla dialog.
 
 ## Install
 
-1. Download the latest `VirtualWaypoints-*.jar` from the Releases page.
-2. Put it and PacketEvents in the server's `plugins/` directory.
-3. Start or restart the server.
+1. Download [`VirtualWaypoints-1.2.0.jar`](release/v1.2.0/VirtualWaypoints-1.2.0.jar).
+2. Put it in the server's `plugins/` directory.
+3. Restart the server.
 
-## Use the API from another plugin
+### Updating from the older multi-plugin setup
 
-The API is registered with Bukkit's `ServicesManager` while Virtual Waypoints is enabled. Add the API module as a compile-only dependency and declare a runtime dependency on `VirtualWaypoints`.
+Back up the server first. Remove the old separate **Glyphwork** and **PacketEvents** JARs from `plugins/`, then replace the old VirtualWaypoints JAR with the all-in-one JAR. On first start, VirtualWaypoints copies the old Glyphwork config, menus, themes, and assets into `plugins/VirtualWaypoints/`; it does not delete the old Glyphwork data folder or existing waypoint files.
 
-Public JitPack Maven coordinate:
+### Resource-pack URL on a public server
 
-```xml
-<repositories>
-  <repository>
-    <id>jitpack.io</id>
-    <url>https://jitpack.io</url>
-  </repository>
-</repositories>
-<dependency>
-  <groupId>com.github.BusioMeister.virtual-waypoints</groupId>
-  <artifactId>virtual-waypoints-api</artifactId>
-  <version>v1.1.1</version>
-  <scope>provided</scope>
-</dependency>
+The GUI pack is hosted by the plugin. In `plugins/VirtualWaypoints/config.yml`, set `pack.url` to an address players can reach, for example:
+
+```yaml
+pack:
+  hosting: embedded
+  url: "http://play.example.com:8765/{sha1}.zip"
+pack-server:
+  bind: 0.0.0.0
+  port: 8765
 ```
 
-For a local checkout, the equivalent is:
+Allow the configured port through the firewall, or serve it through your existing HTTPS reverse proxy. The default `127.0.0.1` address is suitable only when the Minecraft client can reach that same machine. `pack.required: false` is the default, so a failed pack download does not prevent joining.
+
+## Commands
+
+`/wp` is an alias for `/waypoint`. The waypoint GUI and player-management commands require `virtualwaypoints.use` (granted by default).
+
+| Command | What it does |
+|---|---|
+| `/wp` · `/wp gui` · `/wp menu` · `/wp list` | Open the personal waypoint GUI. |
+| `/wp create <id> <x> <y> <z>` | Create a projected waypoint in your current world. IDs may contain letters, numbers, `.`, `_`, and `-` (1–32 characters); coordinates may be decimal. |
+| `/wp mode <id> <world\|projected>` | Set one waypoint to its real world position or projected bearing. |
+| `/wp load <player>` | Show that player's waypoints temporarily, until you log out. It does not copy them into your saved list. |
+| `/wp distance` | Show the current projected-marker distance. |
+| `/wp distance <blocks>` | Set the server-wide runtime projection distance (1–256 blocks; default 64). |
+| `/wp update` | Show the current marker refresh interval. |
+| `/wp update <ticks>` | Set the server-wide runtime refresh interval (1–20 ticks; default 1). |
+| `/wp teleportduration` | Show the current display interpolation duration. |
+| `/wp teleportduration <0\|1>` | Set the server-wide display interpolation duration (default 1 tick). This does **not** teleport the player. |
+| `/wp remove <id>` | Remove one of your saved waypoints. |
+| `/wp clear` | Remove all of your saved personal waypoints. |
+
+The distance, update interval, and display duration settings are runtime-wide values and reset to defaults after a server restart. Console may read or set these three values; the other waypoint subcommands are player-only.
+
+### Built-in GUI/resource-pack commands
+
+| Command | Permission | What it does |
+|---|---|---|
+| `/glyphwork` | — | Show help. |
+| `/glyphwork pack` | — | Send the GUI resource pack to yourself again (players only). |
+| `/glyphwork display` | — | Open the display-mode selector. |
+| `/glyphwork display <full\|no-icons\|plain>` | — | Choose the pixel GUI with icons, pixel GUI without item icons, or plain vanilla dialog. |
+| `/glyphwork test [plain]` | `glyphwork.admin` | Open the built-in GUI demo; `plain` opens its fallback form. |
+| `/glyphwork menu <id> [player]` | `glyphwork.admin` | Open a configured Glyphwork menu for yourself or an online player. |
+| `/glyphwork item <menu> [player]` | `glyphwork.admin` | Give an online player the configured trigger item for a menu. |
+| `/glyphwork status` | `glyphwork.admin` | Show the active GUI theme, pack hosting/hash, and online players' pack status. |
+| `/glyphwork reload` | `glyphwork.admin` | Reload GUI config, theme, menus, and resource pack. |
+
+## Permissions and server controls
+
+- `virtualwaypoints.use` — use personal waypoints and the waypoint GUI; default: everyone.
+- `glyphwork.admin` — run GUI test, menu/item, status, and reload commands; default: operators.
+
+To block a feature for everyone (including operators), edit `plugins/VirtualWaypoints/config.yml` and restart:
+
+```yaml
+blocked-features:
+  - LOAD
+```
+
+Supported values: `CREATE`, `EDIT`, `DELETE`, `LOAD`, `SETTINGS`, and `DEATH_MARKERS`. Blocking `LOAD` prevents `/wp load <player>`. Blocking `DEATH_MARKERS` hides the markers and locks their visibility toggle, but death history continues to be recorded. Another server plugin can also apply temporary per-player blocks through the API; those session blocks end on logout.
+
+`personal-waypoints.maximum-per-player` sets the personal waypoint limit (default 50, accepted range 1–500).
+
+## API for plugin developers
+
+The regular server install needs only the main plugin JAR. The separate API JAR below is for developers compiling another plugin against the public service:
+
+- [API binary — `virtual-waypoints-api-1.2.0.jar`](release/v1.2.0/virtual-waypoints-api-1.2.0.jar)
+- [API source — `virtual-waypoints-api-1.2.0-sources.jar`](release/v1.2.0/virtual-waypoints-api-1.2.0-sources.jar)
+
+Install the downloaded API into your local Maven repository:
+
+```shell
+mvn install:install-file \
+  -Dfile=release/v1.2.0/virtual-waypoints-api-1.2.0.jar \
+  -DgroupId=dev.busio \
+  -DartifactId=virtual-waypoints-api \
+  -Dversion=1.2.0 \
+  -Dpackaging=jar \
+  -DgeneratePom=true
+```
+
+Then use it as a `provided` dependency:
 
 ```xml
 <dependency>
   <groupId>dev.busio</groupId>
   <artifactId>virtual-waypoints-api</artifactId>
-  <version>1.1.1</version>
+  <version>1.2.0</version>
   <scope>provided</scope>
 </dependency>
 ```
 
-```shell
-./mvnw --batch-mode -pl api install
-```
-
-Look up the service from your plugin:
-
-```java
-VirtualWaypointsApi waypoints =
-    Bukkit.getServicesManager().load(VirtualWaypointsApi.class);
-
-if (waypoints != null) {
-    waypoints.putMarker(player, "my-plugin:base",
-        new Location(player.getWorld(), 250, 80, -120),
-        Component.text("My base"));
-}
-```
-
-Declare the dependency in your `plugin.yml`:
+Declare the runtime dependency in the integrating plugin's `plugin.yml`:
 
 ```yaml
 depend: [VirtualWaypoints]
 ```
 
-Remove the marker with `waypoints.remove(player, "my-plugin:base")`. Marker IDs are per-player; prefix removal is available with `removeMarkers`.
+Example service usage:
 
-## Commands
+```java
+VirtualWaypointsApi waypoints = Bukkit.getServicesManager().load(VirtualWaypointsApi.class);
+if (waypoints != null) {
+    waypoints.putMarker(player, "myplugin:base",
+        new Location(player.getWorld(), 250, 80, -120),
+        Component.text("My base"));
 
-| Command | Description |
-| --- | --- |
-| `/waypoint create <id> <x> <y> <z>` | Create a personal projected waypoint in your current world |
-| `/waypoint mode <id> <world\|projected>` | Change how one waypoint is rendered |
-| `/waypoint distance [blocks]` | Read or change projection distance (1–256) |
-| `/waypoint update [ticks]` | Read or change update interval (1–20 ticks) |
-| `/waypoint teleportduration [0\|1]` | Read or change client teleport interpolation |
-| `/waypoint remove <id>` | Remove one waypoint |
-| `/waypoint clear` | Remove all of your waypoints |
+    waypoints.createPersonal(player, "guild.home", "Guild home",
+        new Location(player.getWorld(), 250, 80, -120),
+        WaypointMode.PROJECTED,
+        new WaypointStyle(0xFFF2C2, 0xA0243026));
+}
+```
 
-Settings changed with commands apply immediately and reset to defaults after a server restart. Waypoints are personal and session-only; they are cleared when the player disconnects or the server stops.
+`putMarker` creates a session-only marker owned by the integrating plugin; `createPersonal` creates a persistent player waypoint. The API also supports mode/style changes, removal, listing IDs, and session feature blocks. See [`api/src/main/java`](api/src/main/java/dev/busio/virtualwaypoints/api) for the full interface and enums.
 
-Default projection distance is 64 blocks, update interval is 1 tick, and teleport duration is 1 tick. Use `/waypoint teleportduration 0` to compare no teleport interpolation.
+## Build from source
 
-## Build
+The repository contains the embedded GUI engine source; no sibling checkout is needed.
 
 ```shell
-./mvnw --batch-mode verify
+./mvnw --batch-mode clean verify
 ```
 
-On Windows:
+Windows:
 
 ```powershell
-.\mvnw.cmd --batch-mode verify
+.\mvnw.cmd --batch-mode clean verify
 ```
 
-The plugin JAR is written to `plugin/target/VirtualWaypoints-<version>.jar`; the API JAR is written to `api/target/virtual-waypoints-api-<version>.jar`.
+Build outputs:
+
+- `plugin/target/VirtualWaypoints-1.2.0.jar` — the all-in-one server plugin.
+- `api/target/virtual-waypoints-api-1.2.0.jar` — API binary.
+- `api/target/virtual-waypoints-api-1.2.0-sources.jar` — API sources.
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+VirtualWaypoints is MIT-licensed; see [`LICENSE`](LICENSE). The all-in-one plugin also includes the MIT-licensed Glyphwork project (its license is bundled at `META-INF/LICENSE-Glyphwork.txt` in the JAR) and PacketEvents. See [Third-party notices](THIRD_PARTY_NOTICES.md).

@@ -1,16 +1,21 @@
 name: VirtualWaypoints
-version: 1.1.1
+version: 1.2.0
 main: dev.busio.virtualwaypoints.VirtualWaypointsPlugin
 api-version: '26.1'
-softdepend: [packetevents]
-description: Player-only virtual waypoints rendered with PacketEvents.
+description: Personal waypoints with a built-in custom GUI; no client mod required.
 commands:
+  glyphwork:
+    description: Built-in GUI and resource-pack controls.
+    usage: /glyphwork <pack|display|menu <id> [player]|item <menu> [player]|test [plain]|status|reload>
   waypoint:
     aliases: [wp]
     description: Create and manage personal virtual waypoints.
-    usage: /waypoint
+    usage: /waypoint [gui|load|create|mode|distance|update|teleportduration|remove|clear]
     permission: virtualwaypoints.use
 permissions:
+  glyphwork.admin:
+    description: Administer the built-in GUI and resource pack.
+    default: op
   virtualwaypoints.use:
     description: Use personal virtual waypoints.
     default: true

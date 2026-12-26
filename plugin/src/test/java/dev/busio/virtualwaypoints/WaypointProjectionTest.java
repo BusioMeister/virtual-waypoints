@@ -54,5 +54,20 @@ class WaypointProjectionTest {
             assertEquals(1.0, actualDirection.dot(projectedDirection), 1.0e-9);
         }
     }
+
+    @Test
+    void nearbyProjectedWaypointsKeepTheirOwnTrueBearingsWithoutScreenPush() {
+        Vector viewer = new Vector(0, 0, 0);
+        Vector first = new Vector(1, 0, 32);
+        Vector second = new Vector(1.1, 0, 32);
+
+        Vector projectedFirst = WaypointProjection.project(viewer, first, 24);
+        Vector projectedSecond = WaypointProjection.project(viewer, second, 24);
+
+        assertEquals(first.clone().normalize().dot(projectedFirst.clone().normalize()), 1.0, 1.0e-9);
+        assertEquals(second.clone().normalize().dot(projectedSecond.clone().normalize()), 1.0, 1.0e-9);
+        assertTrue(projectedFirst.distance(projectedSecond) < 0.1,
+                "nearby waypoints should remain near each other instead of being pushed apart");
+    }
 }
 
