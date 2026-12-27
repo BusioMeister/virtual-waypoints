@@ -2,12 +2,28 @@ package dev.busio.virtualwaypoints.api;
 
 import java.util.List;
 import java.util.UUID;
+import java.util.function.Function;
 
 /**
  * Waypoint operations for online players. Invoke on the host's main thread.
  * Unknown players and unavailable worlds cause IllegalArgumentException.
  */
 public interface VirtualWaypointsApi {
+    /** Returns the active host service, or throws IllegalStateException if unavailable. */
+    static VirtualWaypointsApi get() {
+        return VirtualWaypointsProvider.current();
+    }
+
+    /**
+     * Supplies projected markers for current players and each new session.
+     * Register once per integration using its exact name. Registering again replaces
+     * the previous provider. The host removes its markers when the integration stops.
+     */
+    void registerMarkers(String owner, Function<UUID, List<SessionMarker>> provider);
+
+    /** Re-evaluates one integration's markers after its data changes. */
+    void refreshMarkers(String owner, UUID playerId);
+
     /** Creates or replaces a personal waypoint with the default projected mode. */
     default void create(UUID playerId, String id, WaypointPosition target) {
         create(playerId, id, target, WaypointMode.PROJECTED, WaypointStyle.DEFAULT);
@@ -20,7 +36,7 @@ public interface VirtualWaypointsApi {
 
     /** Creates a persistent personal waypoint with a player-facing display name. */
     void createPersonal(UUID playerId, String id, String displayName, WaypointPosition target,
-                                WaypointMode mode, WaypointStyle style);
+                        WaypointMode mode, WaypointStyle style);
 
     /** Adds or updates a custom, player-only projected marker with a plain-text label. */
     void putMarker(UUID playerId, String id, WaypointPosition target, String text);

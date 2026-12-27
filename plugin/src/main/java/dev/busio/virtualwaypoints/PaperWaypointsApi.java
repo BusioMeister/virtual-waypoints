@@ -1,5 +1,6 @@
 package dev.busio.virtualwaypoints;
 
+import dev.busio.virtualwaypoints.api.SessionMarker;
 import dev.busio.virtualwaypoints.api.VirtualWaypointsApi;
 import dev.busio.virtualwaypoints.api.WaypointFeature;
 import dev.busio.virtualwaypoints.api.WaypointMode;
@@ -10,17 +11,66 @@ import org.bukkit.Location;
 import org.bukkit.Server;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
+import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.server.PluginDisableEvent;
 
 import java.util.List;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.logging.Level;
 
-final class PaperWaypointsApi implements VirtualWaypointsApi {
+final class PaperWaypointsApi implements VirtualWaypointsApi, Listener {
+    private final MarkerProviders providers;
     private final Server server;
     private final WaypointService service;
 
     PaperWaypointsApi(Server server, WaypointService service) {
         this.server = server;
         this.service = service;
+        this.providers = new MarkerProviders(this::replaceMarkers,
+                (message, error) -> server.getLogger().log(Level.WARNING, message, error));
+    }
+
+    @Override
+    public void registerMarkers(String owner, Function<UUID, List<SessionMarker>> provider) {
+        var plugin = server.getPluginManager().getPlugin(owner);
+        if (plugin == null || !plugin.isEnabled() || !plugin.getName().equals(owner)) {
+            throw new IllegalArgumentException("Expected the exact name of an enabled plugin: " + owner);
+        }
+        providers.register(owner, provider, onlineIds());
+    }
+
+    @Override
+    public void refreshMarkers(String owner, UUID playerId) {
+        providers.refresh(owner, player(playerId).getUniqueId());
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onJoin(PlayerJoinEvent event) {
+        providers.join(event.getPlayer().getUniqueId());
+    }
+
+    @EventHandler
+    public void onDisable(PluginDisableEvent event) {
+        providers.remove(event.getPlugin().getName(), onlineIds());
+    }
+
+    void clearProviders() {
+        providers.clear();
+    }
+
+    private List<UUID> onlineIds() {
+        return server.getOnlinePlayers().stream().map(Player::getUniqueId).toList();
+    }
+
+    private void replaceMarkers(UUID playerId, String prefix, List<SessionMarker> markers) {
+        Player player = player(playerId);
+        var resolved = markers.stream().map(marker -> new WaypointService.Marker(
+                prefix + marker.id(), location(marker.target()), Component.text(marker.text()))).toList();
+        service.replaceMarkers(player, prefix, resolved);
     }
 
     private Player player(UUID id) {

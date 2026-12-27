@@ -188,6 +188,21 @@ public final class WaypointService implements Listener, AutoCloseable {
      * same packet renderer, chunk-unload recovery, size and background behavior as /waypoint.
      */
     public void putMarker(Player player, String id, Location target, Component text) {
+        storeMarker(player, id, target, text);
+        refreshPlayer(player);
+    }
+
+    record Marker(String id, Location target, Component text) {}
+
+    void replaceMarkers(Player player, String prefix, List<Marker> markers) {
+        removeMarkers(player, prefix);
+        for (Marker marker : markers) {
+            storeMarker(player, marker.id(), marker.target(), marker.text());
+        }
+        if (!markers.isEmpty()) refreshPlayer(player);
+    }
+
+    private void storeMarker(Player player, String id, Location target, Component text) {
         String key = apiKey(id);
         Map<String, Instance> waypoints = sessions.computeIfAbsent(
                 player.getUniqueId(), ignored -> new LinkedHashMap<>());
@@ -202,7 +217,6 @@ public final class WaypointService implements Listener, AutoCloseable {
         instance.mode = WaypointMode.PROJECTED;
         instance.style = WaypointStyle.DEFAULT;
         instance.customText = text;
-        refreshPlayer(player);
     }
 
     public void removeMarkers(Player player, String idPrefix) {

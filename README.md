@@ -174,6 +174,31 @@ Declare the runtime dependency in the integrating plugin's `plugin.yml`:
 depend: [VirtualWaypoints]
 ```
 
+### Automatic session markers
+
+Register once in your plugin. No Bukkit listeners, scheduler, service lookup, or disable hook are needed. Keep the API dependency provided so both plugins share the same classes.
+
+```java
+import dev.busio.virtualwaypoints.api.*;
+import java.util.List;
+import org.bukkit.plugin.java.JavaPlugin;
+
+public final class GuildPlugin extends JavaPlugin {
+    @Override
+    public void onEnable() {
+        var base = new WaypointPosition("world", 250, 80, -120);
+        VirtualWaypointsApi.get().registerMarkers(getName(), playerId ->
+                List.of(new SessionMarker("base", base, "Guild base")));
+    }
+}
+```
+
+VirtualWaypoints calls the function for online players immediately and again at each login. Return the complete list for that UUID, or an empty list to show nothing. Use unique, case-insensitive IDs within your list. The host prefixes them with `managed:<lowercase plugin name>:`. Reserve that prefix for automatic markers. Logout clears the player's session. Disabling your plugin removes its provider and managed markers.
+
+The function runs on the server thread. Read cached data and avoid blocking I/O. When your data changes, call `VirtualWaypointsApi.get().refreshMarkers(getName(), playerId)` on that thread for the affected online player. Registering again replaces the function and refreshes everyone. A failed function or unavailable world is logged and leaves the previous list in place.
+
+### Direct operations
+
 Application code can use the service without Paper:
 
 ```java
@@ -190,16 +215,9 @@ class GuildMarkers {
 }
 ```
 
-Look up the service only in the Paper integration. Call it on the server thread with an online player and a loaded world. An offline player or unavailable world raises `IllegalArgumentException`.
+Pass `VirtualWaypointsApi.get()` to the application after VirtualWaypoints enables. Call the service on the server thread with an online player and a loaded world. An offline player or unavailable world raises `IllegalArgumentException`.
 
-```java
-VirtualWaypointsApi waypoints = Bukkit.getServicesManager().load(VirtualWaypointsApi.class);
-if (waypoints != null) {
-    new GuildMarkers().show(waypoints, player.getUniqueId(), player.getWorld().getName());
-}
-```
-
-`putMarker` creates a session-only marker owned by the integrating plugin; `createPersonal` creates a persistent player waypoint. The API also supports mode/style changes, removal, listing IDs, and session feature blocks. See [`api/src/main/java`](api/src/main/java/dev/busio/virtualwaypoints/api) for the full interface and enums.
+`putMarker` creates a session-only marker with a caller-supplied ID. Use a plugin-specific prefix and remove direct markers yourself if disabling before logout. `createPersonal` creates a persistent player waypoint. The API also supports mode/style changes, removal, listing IDs, and session feature blocks. See [`api/src/main/java`](api/src/main/java/dev/busio/virtualwaypoints/api) for the full interface and enums.
 
 ## Build from source
 

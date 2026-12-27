@@ -1,6 +1,7 @@
 package dev.busio.virtualwaypoints;
 
 import dev.busio.virtualwaypoints.api.VirtualWaypointsApi;
+import dev.busio.virtualwaypoints.api.VirtualWaypointsProvider;
 import com.github.retrooper.packetevents.PacketEvents;
 import de.flyingfinger.glyphwork.GlyphworkPlugin;
 import io.github.retrooper.packetevents.factory.spigot.SpigotPacketEventsBuilder;
@@ -22,7 +23,7 @@ public final class VirtualWaypointsPlugin extends GlyphworkPlugin {
     private static final List<String> GLYPHWORK_DATA_DIRS = List.of(
             "cache", "fonts", "images", "lang", "menus", "pack", "themes");
 
-    private VirtualWaypointsApi api;
+    private PaperWaypointsApi api;
     private WaypointService waypointService;
     private ResourcePackManager resourcePackManager;
 
@@ -56,12 +57,14 @@ public final class VirtualWaypointsPlugin extends GlyphworkPlugin {
             return;
         }
         api = new PaperWaypointsApi(getServer(), waypointService);
-        getServer().getServicesManager().register(
-                VirtualWaypointsApi.class, api, this, ServicePriority.Normal);
         getServer().getPluginManager().registerEvents(waypointService, this);
         getServer().getPluginManager().registerEvents(resourcePackManager, this);
         WaypointDialogs dialogs = new WaypointDialogs(this, waypointService);
         waypointService.loadOnlinePlayers();
+        getServer().getPluginManager().registerEvents(api, this);
+        VirtualWaypointsProvider.register(api);
+        getServer().getServicesManager().register(
+                VirtualWaypointsApi.class, api, this, ServicePriority.Normal);
         resourcePackManager.sendToOnlinePlayers();
         WaypointCommand executor = new WaypointCommand(waypointService, dialogs);
         PluginCommand command = getCommand("waypoint");
@@ -98,8 +101,12 @@ public final class VirtualWaypointsPlugin extends GlyphworkPlugin {
 
     @Override
     public void onDisable() {
+        if (api != null) {
+            VirtualWaypointsProvider.unregister(api);
+            getServer().getServicesManager().unregister(VirtualWaypointsApi.class, api);
+            api.clearProviders();
+        }
         if (waypointService != null) {
-            if (api != null) getServer().getServicesManager().unregister(VirtualWaypointsApi.class, api);
             waypointService.close();
         }
         super.onDisable();
