@@ -57,9 +57,7 @@ The custom clickable GUI and packet handling are bundled into the plugin. A serv
 
 ## Requirements
 
-- **Paper 1.21.7 through 26.3**. Choose the matching JAR below:
-  - For Paper **1.21.7 or newer**, use the Java 21 compatibility build.
-  - For Paper **26.3**, the current Java 25 build is also available.
+- **Paper 1.21.7 through 26.3**. The 2.x build produces one plugin JAR for this range. Use the Java runtime required by your server (Java 25 for Paper 26.3).
 - Players may use the regular Minecraft Java client; **no client mod or mod loader is required**.
 - Install only one VirtualWaypoints JAR. PacketEvents and the built-in Glyphwork GUI are bundled; do not install separate copies alongside it.
 
@@ -67,13 +65,19 @@ The GUI and waypoint visual assets are bundled into one resource pack inside the
 
 ## Install
 
-1. Download the JAR that matches your server:
-   - **Paper 1.21.7–26.3, Java 21+:** [`VirtualWaypoints-1.2.1-paper-1.21.7-to-26.3.jar`](release/v1.2.1/VirtualWaypoints-1.2.1-paper-1.21.7-to-26.3.jar)
-   - **Paper 26.3, Java 25:** [`VirtualWaypoints-1.2.1.jar`](release/v1.2.1/VirtualWaypoints-1.2.1.jar)
+1. [Build from source](#build-from-source) and use `plugin/target/VirtualWaypoints-2.0.0-SNAPSHOT.jar` on all supported Paper versions.
 2. Put it in the server's `plugins/` directory.
 3. Restart the server.
 
-The oldest buildable version is **Paper 1.21.7**. Paper 1.21.0–1.21.6 do not expose the dialog API required by the bundled GUI, so those versions are not supported by these builds. The compatibility JAR is compiled and tested against the Paper 1.21.7 API; the current JAR is built against Paper 26.3.
+The plugin compiles against the minimum Paper API with Java 21 bytecode. PacketEvents handles the server protocol at runtime. The bundled GUI requires the dialog features available from Paper 1.21.7. Future protocol versions may require updates.
+
+<details>
+<summary>Archived 1.2.1 downloads (legacy API)</summary>
+
+- [Paper 1.21.7–26.3 compatibility build](release/v1.2.1/VirtualWaypoints-1.2.1-paper-1.21.7-to-26.3.jar)
+- [Paper 26.3 build](release/v1.2.1/VirtualWaypoints-1.2.1.jar)
+
+</details>
 
 ### Updating from the older multi-plugin setup
 
@@ -277,14 +281,16 @@ Build outputs:
 - `api/target/virtual-waypoints-api-2.0.0-SNAPSHOT.jar` — API binary.
 - `api/target/virtual-waypoints-api-2.0.0-SNAPSHOT-sources.jar` — API sources.
 
-For the Java 21 compatibility build, build against Paper 1.21.7:
+## Local test server
+
+The [test server](test-server/README.md) runs Paper 26.3 build 278 with Java 25. Set `JAVA25_HOME` if Java 25 is not on PATH. The Maven profile adds the example integration while keeping the main plugin identical to the standard build.
 
 ```powershell
-.\mvnw.cmd --batch-mode clean verify `
-  "-Dpaper.version=1.21.7-R0.1-SNAPSHOT" `
-  "-Dmaven.compiler.release=21" `
-  "-Dplugin.api-version=1.21"
+.\test-server\start.ps1 -PrepareOnly -Rebuild
+.\test-server\start.cmd
 ```
+
+In the server console run `whitelist add <username>` once. Connect to `127.0.0.1:25567` with Minecraft Java 26.3 and run `/wptest check`. Stop the server before rebuilding.
 
 ## License
 
