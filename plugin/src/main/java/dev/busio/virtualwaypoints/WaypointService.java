@@ -1,6 +1,5 @@
 package dev.busio.virtualwaypoints;
 
-import dev.busio.virtualwaypoints.api.VirtualWaypointsApi;
 import dev.busio.virtualwaypoints.api.WaypointFeature;
 import dev.busio.virtualwaypoints.api.WaypointMode;
 import dev.busio.virtualwaypoints.api.WaypointStyle;
@@ -44,7 +43,7 @@ import java.util.UUID;
 /**
  * Personal virtual waypoints rendered only to their owning player.
  */
-public final class WaypointService implements VirtualWaypointsApi, Listener, AutoCloseable {
+public final class WaypointService implements Listener, AutoCloseable {
     record PersonalWaypointView(String id, String displayName, Location target,
                                 WaypointMode mode, WaypointStyle style, boolean enabled, boolean death) {}
     record DeletionCandidate(String id, int entityId, String name, WaypointTarget target) {}
@@ -135,12 +134,10 @@ public final class WaypointService implements VirtualWaypointsApi, Listener, Aut
         create(player, id, target, WaypointMode.PROJECTED, WaypointStyle.DEFAULT);
     }
 
-    @Override
     public void create(Player player, String id, Location target, WaypointMode mode, WaypointStyle style) {
         createPersonal(player, id, id, target, mode, style);
     }
 
-    @Override
     public void createPersonal(Player player, String id, String displayName, Location target,
                                WaypointMode mode, WaypointStyle style) {
         createPersonal(player, id, displayName, target, mode, style, false);
@@ -191,6 +188,31 @@ public final class WaypointService implements VirtualWaypointsApi, Listener, Aut
      * same packet renderer, chunk-unload recovery, size and background behavior as /waypoint.
      */
     public void putMarker(Player player, String id, Location target, Component text) {
+        putMarker(player, new Marker(id, target, text, WaypointMode.PROJECTED, WaypointStyle.DEFAULT));
+    }
+
+    void putMarker(Player player, Marker marker) {
+        storeMarker(player, marker);
+        refreshPlayer(player);
+    }
+
+    boolean removeSessionMarker(Player player, String id) {
+        return removeByStorageKey(player, apiKey(id));
+    }
+
+    record Marker(String id, Location target, Component text, WaypointMode mode, WaypointStyle style) {}
+
+    void replaceMarkers(Player player, String prefix, List<Marker> markers) {
+        removeMarkers(player, prefix);
+        for (Marker marker : markers) {
+            storeMarker(player, marker);
+        }
+        if (!markers.isEmpty()) refreshPlayer(player);
+    }
+
+    private void storeMarker(Player player, Marker marker) {
+        String id = marker.id();
+        Location target = marker.target();
         String key = apiKey(id);
         Map<String, Instance> waypoints = sessions.computeIfAbsent(
                 player.getUniqueId(), ignored -> new LinkedHashMap<>());
@@ -202,10 +224,10 @@ public final class WaypointService implements VirtualWaypointsApi, Listener, Aut
         } else {
             instance.target = WaypointTarget.at(target);
         }
-        instance.mode = WaypointMode.PROJECTED;
-        instance.style = WaypointStyle.DEFAULT;
-        instance.customText = text;
-        refreshPlayer(player);
+        instance.mode = marker.mode();
+        if (!instance.style.equals(marker.style())) instance.lastText = null;
+        instance.style = marker.style();
+        instance.customText = marker.text().color(TextColor.color(marker.style().textRgb()));
     }
 
     public void removeMarkers(Player player, String idPrefix) {
@@ -247,12 +269,14 @@ public final class WaypointService implements VirtualWaypointsApi, Listener, Aut
         return true;
     }
 
-    @Override
     public boolean setStyle(Player player, String id, WaypointStyle style) {
         Instance instance = get(player, id);
         if (instance == null || style == null) return false;
         if (instance.personal && isFeatureBlocked(player, WaypointFeature.EDIT)) return false;
         instance.style = style;
+        if (instance.customText != null) {
+            instance.customText = instance.customText.color(TextColor.color(style.textRgb()));
+        }
         instance.lastText = null;
         if (instance.personal) savePersonal(player);
         refreshPlayer(player);
@@ -331,7 +355,6 @@ public final class WaypointService implements VirtualWaypointsApi, Listener, Aut
         return waypoints == null ? List.of() : waypoints.values().stream().map(instance -> instance.id).toList();
     }
 
-    @Override
     public List<String> personalIds(Player player) {
         Map<String, Instance> waypoints = sessions.get(player.getUniqueId());
         return waypoints == null ? List.of() : waypoints.values().stream()
@@ -349,7 +372,6 @@ public final class WaypointService implements VirtualWaypointsApi, Listener, Aut
                 instance.target.in(world), instance.mode, instance.style, instance.enabled, instance.death);
     }
 
-    @Override
     public void setFeatureBlocked(Player player, WaypointFeature feature, boolean blocked) {
         UUID id = player.getUniqueId();
         if (blocked) {
@@ -362,7 +384,6 @@ public final class WaypointService implements VirtualWaypointsApi, Listener, Aut
         if (feature == WaypointFeature.DEATH_MARKERS) refreshPlayer(player);
     }
 
-    @Override
     public boolean isFeatureBlocked(Player player, WaypointFeature feature) {
         EnumSet<WaypointFeature> features = featureBlocks.get(player.getUniqueId());
         return serverFeatureBlocks.contains(feature) || (features != null && features.contains(feature));

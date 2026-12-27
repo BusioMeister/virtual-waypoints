@@ -1,0 +1,9 @@
+name: WaypointsApiTest
+main: example.WaypointsApiTest
+version: '1.0'
+api-version: '1.21'
+depend: [VirtualWaypoints]
+commands:
+  wptest:
+    description: Test VirtualWaypoints API
+    usage: /wptest <add|move|world|remove|refresh|check>

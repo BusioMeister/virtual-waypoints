@@ -1,67 +1,94 @@
 package dev.busio.virtualwaypoints.api;
 
-import net.kyori.adventure.text.Component;
-import org.bukkit.Location;
-import org.bukkit.entity.Player;
-
 import java.util.List;
+import java.util.UUID;
+import java.util.function.Function;
 
 /**
- * Public service interface registered in Bukkit's ServicesManager by the
- * VirtualWaypoints Paper plugin.
+ * Waypoint operations for online players. Invoke on the host's main thread.
+ * Unknown players and unavailable worlds cause IllegalArgumentException.
  */
 public interface VirtualWaypointsApi {
+    /** Returns the active host service, or throws IllegalStateException if unavailable. */
+    static VirtualWaypointsApi get() {
+        return VirtualWaypointsProvider.current();
+    }
+
+    /**
+     * Binds the owner once and injects the same handle into all supplied instances.
+     * Each target must declare or inherit a mutable @InjectWaypoints PluginWaypoints field.
+     */
+    default PluginWaypoints register(String owner, Object... targets) {
+        return new PluginWaypoints(this, owner).inject(targets);
+    }
+
+    /**
+     * Supplies session markers for current players and each new session.
+     * Register once per integration using its exact name. Registering again replaces
+     * the previous provider. The host removes its markers when the integration stops.
+     */
+    void registerMarkers(String owner, Function<UUID, List<SessionMarker>> provider);
+
+    /** Stops the provider and clears its list, preserving individually registered markers. */
+    void unregisterMarkers(String owner);
+
+    /**
+     * Adds or replaces one marker for an online player until logout or owner shutdown.
+     * The case-insensitive ID is independent of the list supplied by registerMarkers.
+     */
+    void registerMarker(String owner, UUID playerId, SessionMarker marker);
+
+    /** Removes only the individually registered marker. Returns false if absent. */
+    boolean unregisterMarker(String owner, UUID playerId, String id);
+
+    /** Re-evaluates one integration's markers after its data changes. */
+    void refreshMarkers(String owner, UUID playerId);
+
     /** Creates or replaces a personal waypoint with the default projected mode. */
-    void create(Player player, String id, Location target);
+    default void create(UUID playerId, String id, WaypointPosition target) {
+        create(playerId, id, target, WaypointMode.PROJECTED, WaypointStyle.DEFAULT);
+    }
 
     /** Creates or replaces a personal waypoint with an explicit mode and visual style. */
-    default void create(Player player, String id, Location target, WaypointMode mode, WaypointStyle style) {
-        create(player, id, target);
-        setMode(player, id, mode);
-        setStyle(player, id, style);
+    default void create(UUID playerId, String id, WaypointPosition target, WaypointMode mode, WaypointStyle style) {
+        createPersonal(playerId, id, id, target, mode, style);
     }
 
     /** Creates a persistent personal waypoint with a player-facing display name. */
-    default void createPersonal(Player player, String id, String displayName, Location target,
-                                WaypointMode mode, WaypointStyle style) {
-        create(player, id, target, mode, style);
-    }
+    void createPersonal(UUID playerId, String id, String displayName, WaypointPosition target,
+                        WaypointMode mode, WaypointStyle style);
 
-    /** Adds or updates a custom, player-only projected marker. */
-    void putMarker(Player player, String id, Location target, Component text);
+    /** Adds or updates a custom, player-only projected marker with a plain-text label. */
+    void putMarker(UUID playerId, String id, WaypointPosition target, String text);
 
     /** Removes this player's markers whose IDs start with the supplied prefix. */
-    void removeMarkers(Player player, String idPrefix);
+    void removeMarkers(UUID playerId, String idPrefix);
 
     /** Removes the given marker ID from every online player. */
     void removeMarkerEverywhere(String id);
 
-    boolean setMode(Player player, String id, WaypointMode mode);
+    boolean setMode(UUID playerId, String id, WaypointMode mode);
 
     /** Updates label text/background colors. Returns false if the marker does not exist. */
-    default boolean setStyle(Player player, String id, WaypointStyle style) {
-        return false;
-    }
+    boolean setStyle(UUID playerId, String id, WaypointStyle style);
 
-    boolean remove(Player player, String id);
+    boolean remove(UUID playerId, String id);
 
     /** Removes this player's persistent personal waypoints, leaving other plugins' markers intact. */
-    int clear(Player player);
+    int clear(UUID playerId);
 
-    boolean contains(Player player, String id);
+    boolean contains(UUID playerId, String id);
 
-    List<String> ids(Player player);
+    List<String> ids(UUID playerId);
 
     /** IDs of persistent user-owned markers, excluding session markers from other plugins. */
-    default List<String> personalIds(Player player) {
-        return ids(player);
-    }
+    List<String> personalIds(UUID playerId);
 
     /** Sets a per-player feature block until cleared or the player disconnects. Call on the server thread. */
-    void setFeatureBlocked(Player player, WaypointFeature feature, boolean blocked);
+    void setFeatureBlocked(UUID playerId, WaypointFeature feature, boolean blocked);
 
     /** Returns whether the server configuration or the player's session blocks this feature. */
-    boolean isFeatureBlocked(Player player, WaypointFeature feature);
+    boolean isFeatureBlocked(UUID playerId, WaypointFeature feature);
 
     double projectionDistance();
 

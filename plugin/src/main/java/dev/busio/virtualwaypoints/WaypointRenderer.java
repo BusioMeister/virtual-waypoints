@@ -14,6 +14,7 @@ import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerEn
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSpawnEntity;
 import com.github.retrooper.packetevents.wrapper.PacketWrapper;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.serializer.gson.GsonComponentSerializer;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
 
@@ -80,7 +81,8 @@ final class WaypointRenderer {
         // Display glow-color override is a plain VarInt; encoding it as OptionalInt desyncs
         // the client's metadata reader and disconnects it as soon as the fake display spawns.
         metadata.add(data(22, EntityDataTypes.INT, -1));
-        metadata.add(data(23, EntityDataTypes.ADV_COMPONENT, text));
+        // PacketEvents decodes JSON using its own isolated Adventure version.
+        metadata.add(data(23, EntityDataTypes.COMPONENT, GsonComponentSerializer.gson().serialize(text)));
         metadata.add(data(24, EntityDataTypes.INT, 240));
         metadata.add(data(25, EntityDataTypes.INT, backgroundArgb));
         metadata.add(data(26, EntityDataTypes.BYTE, (byte) -1));
@@ -100,4 +102,3 @@ final class WaypointRenderer {
         PacketEvents.getAPI().getPlayerManager().sendPacket(player, packet);
     }
 }
-

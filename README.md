@@ -57,9 +57,7 @@ The custom clickable GUI and packet handling are bundled into the plugin. A serv
 
 ## Requirements
 
-- **Paper 1.21.7 through 26.3**. Choose the matching JAR below:
-  - For Paper **1.21.7 or newer**, use the Java 21 compatibility build.
-  - For Paper **26.3**, the current Java 25 build is also available.
+- **Paper 1.21.7 through 26.3**. The 2.x build produces one plugin JAR for this range. Use the Java runtime required by your server (Java 25 for Paper 26.3).
 - Players may use the regular Minecraft Java client; **no client mod or mod loader is required**.
 - Install only one VirtualWaypoints JAR. PacketEvents and the built-in Glyphwork GUI are bundled; do not install separate copies alongside it.
 
@@ -67,13 +65,19 @@ The GUI and waypoint visual assets are bundled into one resource pack inside the
 
 ## Install
 
-1. Download the JAR that matches your server:
-   - **Paper 1.21.7–26.3, Java 21+:** [`VirtualWaypoints-1.2.1-paper-1.21.7-to-26.3.jar`](release/v1.2.1/VirtualWaypoints-1.2.1-paper-1.21.7-to-26.3.jar)
-   - **Paper 26.3, Java 25:** [`VirtualWaypoints-1.2.1.jar`](release/v1.2.1/VirtualWaypoints-1.2.1.jar)
+1. [Build from source](#build-from-source) and use `plugin/target/VirtualWaypoints-2.0.0-SNAPSHOT.jar` on all supported Paper versions.
 2. Put it in the server's `plugins/` directory.
 3. Restart the server.
 
-The oldest buildable version is **Paper 1.21.7**. Paper 1.21.0–1.21.6 do not expose the dialog API required by the bundled GUI, so those versions are not supported by these builds. The compatibility JAR is compiled and tested against the Paper 1.21.7 API; the current JAR is built against Paper 26.3.
+The plugin compiles against the minimum Paper API with Java 21 bytecode. PacketEvents handles the server protocol at runtime. The bundled GUI requires the dialog features available from Paper 1.21.7. Future protocol versions may require updates.
+
+<details>
+<summary>Archived 1.2.1 downloads (legacy API)</summary>
+
+- [Paper 1.21.7–26.3 compatibility build](release/v1.2.1/VirtualWaypoints-1.2.1-paper-1.21.7-to-26.3.jar)
+- [Paper 26.3 build](release/v1.2.1/VirtualWaypoints-1.2.1.jar)
+
+</details>
 
 ### Updating from the older multi-plugin setup
 
@@ -147,60 +151,115 @@ Supported values: `CREATE`, `EDIT`, `DELETE`, `LOAD`, `SETTINGS`, and `DEATH_MAR
 
 `personal-waypoints.maximum-per-player` sets the personal waypoint limit (default 50, accepted range 1–500).
 
-## API for plugin developers
+## Standalone Java API (2.0.0-SNAPSHOT)
 
-The regular server install needs only the main plugin JAR. The separate API JAR below is for developers compiling another plugin against the public service:
+Register once in your main class. VirtualWaypoints injects one shared `PluginWaypoints` instance into the objects you pass. Those objects can add, update and remove waypoints during gameplay without Bukkit imports, listener registration, service lookups or cleanup hooks.
 
-- [API binary — `virtual-waypoints-api-1.2.0.jar`](release/v1.2.0/virtual-waypoints-api-1.2.0.jar)
-- [Java 21 API binary — `virtual-waypoints-api-1.2.0-java21.jar`](release/v1.2.0/virtual-waypoints-api-1.2.0-java21.jar) for integrations targeting Paper 1.21.7–26.3
-- [API source — `virtual-waypoints-api-1.2.0-sources.jar`](release/v1.2.0/virtual-waypoints-api-1.2.0-sources.jar)
+The API requires Java 21 and uses only `java.base`. On Paper, install the matching VirtualWaypoints plugin built from this branch. The 1.2.1 releases linked above use the old API and cannot run this example.
 
-Install the downloaded API into your local Maven repository:
+### 1. Add the dependency
 
-```shell
-mvn install:install-file \
-  -Dfile=release/v1.2.0/virtual-waypoints-api-1.2.0.jar \
-  -DgroupId=dev.busio \
-  -DartifactId=virtual-waypoints-api \
-  -Dversion=1.2.0 \
-  -Dpackaging=jar \
-  -DgeneratePom=true
-```
-
-Then use it as a `provided` dependency:
+Install the API locally from this repository with `./mvnw -f api/pom.xml clean install` (Windows: `.\mvnw.cmd -f api/pom.xml clean install`). Add the dependency to your plugin's POM. Keep it `provided` so both plugins share the same API classes.
 
 ```xml
 <dependency>
   <groupId>dev.busio</groupId>
   <artifactId>virtual-waypoints-api</artifactId>
-  <version>1.2.0</version>
+  <version>2.0.0-SNAPSHOT</version>
   <scope>provided</scope>
 </dependency>
 ```
 
-Declare the runtime dependency in the integrating plugin's `plugin.yml`:
+For this example, put the following in your plugin's `src/main/resources/plugin.yml`. The dependency ensures VirtualWaypoints is enabled first.
 
 ```yaml
+name: CampPlugin
+version: '1.0'
+main: example.CampPlugin
+api-version: '1.21'
 depend: [VirtualWaypoints]
+commands:
+  camp:
+    usage: /camp <set|remove>
 ```
 
-Example service usage:
+### 2. Register once in the main class
+
+In `example/CampPlugin.java`, create your services and pass all injection targets to one call in `onEnable()`. The command below exercises both operations. An existing plugin can call the same methods from its own game logic.
 
 ```java
-VirtualWaypointsApi waypoints = Bukkit.getServicesManager().load(VirtualWaypointsApi.class);
-if (waypoints != null) {
-    waypoints.putMarker(player, "myplugin:base",
-        new Location(player.getWorld(), 250, 80, -120),
-        Component.text("My base"));
+package example;
 
-    waypoints.createPersonal(player, "guild.home", "Guild home",
-        new Location(player.getWorld(), 250, 80, -120),
-        WaypointMode.PROJECTED,
-        new WaypointStyle(0xFFF2C2, 0xA0243026));
+import dev.busio.virtualwaypoints.api.VirtualWaypointsApi;
+import dev.busio.virtualwaypoints.api.WaypointPosition;
+import org.bukkit.entity.Player;
+import org.bukkit.plugin.java.JavaPlugin;
+
+public final class CampPlugin extends JavaPlugin {
+    private final CampWaypoints camps = new CampWaypoints();
+
+    @Override
+    public void onEnable() {
+        VirtualWaypointsApi.get().register(getName(), camps);
+
+        getCommand("camp").setExecutor((sender, command, label, args) -> {
+            if (!(sender instanceof Player player) || args.length != 1) return false;
+            var id = player.getUniqueId();
+            switch (args[0]) {
+                case "set" -> {
+                    var pos = player.getLocation();
+                    camps.set(id, new WaypointPosition(player.getWorld().getName(),
+                            pos.getX(), pos.getY(), pos.getZ()));
+                    player.sendMessage("Camp waypoint set.");
+                }
+                case "remove" -> player.sendMessage(camps.remove(id)
+                        ? "Camp waypoint removed." : "No camp waypoint.");
+                default -> { return false; }
+            }
+            return true;
+        });
+    }
 }
 ```
 
-`putMarker` creates a session-only marker owned by the integrating plugin; `createPersonal` creates a persistent player waypoint. The API also supports mode/style changes, removal, listing IDs, and session feature blocks. See [`api/src/main/java`](api/src/main/java/dev/busio/virtualwaypoints/api) for the full interface and enums.
+For several services, use `VirtualWaypointsApi.get().register(getName(), camps, quests, guilds)` once. Only the supplied instances receive the shared object. Each needs a mutable, non-static `PluginWaypoints` field annotated with `@InjectWaypoints`. Use the field after registration, never in the constructor.
+
+### 3. Inject the field and change waypoints at runtime
+
+In `example/CampWaypoints.java`, use the injected field directly. There is no need to pass the plugin name or API into each operation.
+
+```java
+package example;
+
+import dev.busio.virtualwaypoints.api.*;
+import java.util.UUID;
+
+final class CampWaypoints {
+    @InjectWaypoints
+    private PluginWaypoints waypoints;
+
+    void set(UUID playerId, WaypointPosition target) {
+        var style = WaypointStyle.of(0x72C7B5, 0xA0243026);
+        waypoints.add(playerId, new SessionMarker("camp", target, "Camp", style));
+    }
+
+    boolean remove(UUID playerId) {
+        return waypoints.remove(playerId, "camp");
+    }
+}
+```
+
+Run `/camp set`, move away and run it again to move the same waypoint. Run `/camp remove` twice to see the difference between removal and an absent ID. IDs are case-insensitive and scoped to the player and plugin. Services within one plugin share IDs, so use distinct names such as `quest:camp` and `guild:camp`.
+
+- Call the API on the server thread with an online player and a loaded world.
+- `SessionMarker` defaults to `PROJECTED`. Use `new SessionMarker(id, target, text, WaypointMode.WORLD, style)` for a fixed position. Text uses RGB and the background uses ARGB.
+- Logout or plugin disable clears dynamic waypoints. For a permanent player-owned waypoint, use `VirtualWaypointsApi.get().createPersonal(...)`. Personal waypoints are separate from the injected session operations.
+
+### Optional automatic lists
+
+Use the same injected field for a list that should appear for current players and on every login. Call `waypoints.registerMarkers(playerId -> List.of(...))` once per plugin. Return cached markers for that UUID, or an empty list. Registering again replaces the provider. Call `waypoints.refreshMarkers(playerId)` after data changes or `waypoints.unregisterMarkers()` to stop the provider and clear its list.
+
+Automatic lists and dynamic waypoints are independent, even when IDs match. Refreshing a list leaves dynamic markers intact. Reserve the `managed:` and `dynamic:` prefixes when using the [lower-level API](api/src/main/java/dev/busio/virtualwaypoints/api/VirtualWaypointsApi.java).
 
 ## Build from source
 
@@ -218,18 +277,20 @@ Windows:
 
 Build outputs:
 
-- `plugin/target/VirtualWaypoints-1.2.1.jar` — the all-in-one server plugin.
-- `api/target/virtual-waypoints-api-1.2.1.jar` — API binary.
-- `api/target/virtual-waypoints-api-1.2.1-sources.jar` — API sources.
+- `plugin/target/VirtualWaypoints-2.0.0-SNAPSHOT.jar` — the all-in-one server plugin.
+- `api/target/virtual-waypoints-api-2.0.0-SNAPSHOT.jar` — API binary.
+- `api/target/virtual-waypoints-api-2.0.0-SNAPSHOT-sources.jar` — API sources.
 
-For the Java 21 compatibility build, build against Paper 1.21.7:
+## Local test server
+
+The [test server](test-server/README.md) runs Paper 26.3 build 278 with Java 25. Set `JAVA25_HOME` if Java 25 is not on PATH. The Maven profile adds the example integration while keeping the main plugin identical to the standard build.
 
 ```powershell
-.\mvnw.cmd --batch-mode clean verify `
-  "-Dpaper.version=1.21.7-R0.1-SNAPSHOT" `
-  "-Dmaven.compiler.release=21" `
-  "-Dplugin.api-version=1.21"
+.\test-server\start.ps1 -PrepareOnly -Rebuild
+.\test-server\start.cmd
 ```
+
+In the server console run `whitelist add <username>` once. Connect to `127.0.0.1:25567` with Minecraft Java 26.3 and run `/wptest check`. Stop the server before rebuilding.
 
 ## License
 
