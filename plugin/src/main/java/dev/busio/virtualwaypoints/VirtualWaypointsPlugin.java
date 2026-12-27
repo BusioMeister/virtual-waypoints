@@ -22,6 +22,7 @@ public final class VirtualWaypointsPlugin extends GlyphworkPlugin {
     private static final List<String> GLYPHWORK_DATA_DIRS = List.of(
             "cache", "fonts", "images", "lang", "menus", "pack", "themes");
 
+    private VirtualWaypointsApi api;
     private WaypointService waypointService;
     private ResourcePackManager resourcePackManager;
 
@@ -54,8 +55,9 @@ public final class VirtualWaypointsPlugin extends GlyphworkPlugin {
             getServer().getPluginManager().disablePlugin(this);
             return;
         }
+        api = new PaperWaypointsApi(getServer(), waypointService);
         getServer().getServicesManager().register(
-                VirtualWaypointsApi.class, waypointService, this, ServicePriority.Normal);
+                VirtualWaypointsApi.class, api, this, ServicePriority.Normal);
         getServer().getPluginManager().registerEvents(waypointService, this);
         getServer().getPluginManager().registerEvents(resourcePackManager, this);
         WaypointDialogs dialogs = new WaypointDialogs(this, waypointService);
@@ -97,7 +99,7 @@ public final class VirtualWaypointsPlugin extends GlyphworkPlugin {
     @Override
     public void onDisable() {
         if (waypointService != null) {
-            getServer().getServicesManager().unregister(VirtualWaypointsApi.class, waypointService);
+            if (api != null) getServer().getServicesManager().unregister(VirtualWaypointsApi.class, api);
             waypointService.close();
         }
         super.onDisable();

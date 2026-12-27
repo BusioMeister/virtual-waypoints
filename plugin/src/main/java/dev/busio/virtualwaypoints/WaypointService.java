@@ -1,6 +1,5 @@
 package dev.busio.virtualwaypoints;
 
-import dev.busio.virtualwaypoints.api.VirtualWaypointsApi;
 import dev.busio.virtualwaypoints.api.WaypointFeature;
 import dev.busio.virtualwaypoints.api.WaypointMode;
 import dev.busio.virtualwaypoints.api.WaypointStyle;
@@ -44,7 +43,7 @@ import java.util.UUID;
 /**
  * Personal virtual waypoints rendered only to their owning player.
  */
-public final class WaypointService implements VirtualWaypointsApi, Listener, AutoCloseable {
+public final class WaypointService implements Listener, AutoCloseable {
     record PersonalWaypointView(String id, String displayName, Location target,
                                 WaypointMode mode, WaypointStyle style, boolean enabled, boolean death) {}
     record DeletionCandidate(String id, int entityId, String name, WaypointTarget target) {}
@@ -135,12 +134,10 @@ public final class WaypointService implements VirtualWaypointsApi, Listener, Aut
         create(player, id, target, WaypointMode.PROJECTED, WaypointStyle.DEFAULT);
     }
 
-    @Override
     public void create(Player player, String id, Location target, WaypointMode mode, WaypointStyle style) {
         createPersonal(player, id, id, target, mode, style);
     }
 
-    @Override
     public void createPersonal(Player player, String id, String displayName, Location target,
                                WaypointMode mode, WaypointStyle style) {
         createPersonal(player, id, displayName, target, mode, style, false);
@@ -247,7 +244,6 @@ public final class WaypointService implements VirtualWaypointsApi, Listener, Aut
         return true;
     }
 
-    @Override
     public boolean setStyle(Player player, String id, WaypointStyle style) {
         Instance instance = get(player, id);
         if (instance == null || style == null) return false;
@@ -331,7 +327,6 @@ public final class WaypointService implements VirtualWaypointsApi, Listener, Aut
         return waypoints == null ? List.of() : waypoints.values().stream().map(instance -> instance.id).toList();
     }
 
-    @Override
     public List<String> personalIds(Player player) {
         Map<String, Instance> waypoints = sessions.get(player.getUniqueId());
         return waypoints == null ? List.of() : waypoints.values().stream()
@@ -349,7 +344,6 @@ public final class WaypointService implements VirtualWaypointsApi, Listener, Aut
                 instance.target.in(world), instance.mode, instance.style, instance.enabled, instance.death);
     }
 
-    @Override
     public void setFeatureBlocked(Player player, WaypointFeature feature, boolean blocked) {
         UUID id = player.getUniqueId();
         if (blocked) {
@@ -362,7 +356,6 @@ public final class WaypointService implements VirtualWaypointsApi, Listener, Aut
         if (feature == WaypointFeature.DEATH_MARKERS) refreshPlayer(player);
     }
 
-    @Override
     public boolean isFeatureBlocked(Player player, WaypointFeature feature) {
         EnumSet<WaypointFeature> features = featureBlocks.get(player.getUniqueId());
         return serverFeatureBlocks.contains(feature) || (features != null && features.contains(feature));

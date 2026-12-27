@@ -1,5 +1,5 @@
 name: VirtualWaypoints
-version: 1.2.0
+version: ${project.version}
 main: dev.busio.virtualwaypoints.VirtualWaypointsPlugin
 api-version: '${plugin.api-version}'
 description: Personal waypoints with a built-in custom GUI; no client mod required.

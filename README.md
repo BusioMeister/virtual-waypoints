@@ -145,33 +145,25 @@ Supported values: `CREATE`, `EDIT`, `DELETE`, `LOAD`, `SETTINGS`, and `DEATH_MAR
 
 `personal-waypoints.maximum-per-player` sets the personal waypoint limit (default 50, accepted range 1–500).
 
-## API for plugin developers
+## Standalone Java API (2.0.0-SNAPSHOT)
 
-The regular server install needs only the main plugin JAR. The separate API JAR below is for developers compiling another plugin against the public service:
+The `api` module requires only Java 21 or newer. It defines a service contract. Pass a `VirtualWaypointsApi` implementation into your application code. The Paper plugin provides one at runtime, and tests or other platforms can supply their own.
 
-- [API binary — `virtual-waypoints-api-1.2.0.jar`](release/v1.2.0/virtual-waypoints-api-1.2.0.jar)
-- [Java 21 API binary — `virtual-waypoints-api-1.2.0-java21.jar`](release/v1.2.0/virtual-waypoints-api-1.2.0-java21.jar) for integrations targeting Paper 1.21.7–26.3
-- [API source — `virtual-waypoints-api-1.2.0-sources.jar`](release/v1.2.0/virtual-waypoints-api-1.2.0-sources.jar)
+**Migration from 1.2.0:** Recompile integrations against the new API and deploy the matching plugin from this branch. The release JARs above use the old signatures. Replace `Player` with its UUID, `Location` with `WaypointPosition` (world name and coordinates), and Adventure components with plain strings.
 
-Install the downloaded API into your local Maven repository:
+Build and install just the API from the repository root:
 
-```shell
-mvn install:install-file \
-  -Dfile=release/v1.2.0/virtual-waypoints-api-1.2.0.jar \
-  -DgroupId=dev.busio \
-  -DartifactId=virtual-waypoints-api \
-  -Dversion=1.2.0 \
-  -Dpackaging=jar \
-  -DgeneratePom=true
+```sh
+./mvnw -f api/pom.xml clean install
 ```
 
-Then use it as a `provided` dependency:
+For Paper integrations, use the provided scope because the server plugin bundles the API:
 
 ```xml
 <dependency>
   <groupId>dev.busio</groupId>
   <artifactId>virtual-waypoints-api</artifactId>
-  <version>1.2.0</version>
+  <version>2.0.0-SNAPSHOT</version>
   <scope>provided</scope>
 </dependency>
 ```
@@ -182,19 +174,28 @@ Declare the runtime dependency in the integrating plugin's `plugin.yml`:
 depend: [VirtualWaypoints]
 ```
 
-Example service usage:
+Application code can use the service without Paper:
+
+```java
+import dev.busio.virtualwaypoints.api.*;
+import java.util.UUID;
+
+class GuildMarkers {
+    void show(VirtualWaypointsApi waypoints, UUID playerId, String worldName) {
+        var base = new WaypointPosition(worldName, 250, 80, -120);
+        waypoints.putMarker(playerId, "myplugin:base", base, "My base");
+        waypoints.createPersonal(playerId, "guild.home", "Guild home", base,
+                WaypointMode.PROJECTED, WaypointStyle.DEFAULT);
+    }
+}
+```
+
+Look up the service only in the Paper integration. Call it on the server thread with an online player and a loaded world. An offline player or unavailable world raises `IllegalArgumentException`.
 
 ```java
 VirtualWaypointsApi waypoints = Bukkit.getServicesManager().load(VirtualWaypointsApi.class);
 if (waypoints != null) {
-    waypoints.putMarker(player, "myplugin:base",
-        new Location(player.getWorld(), 250, 80, -120),
-        Component.text("My base"));
-
-    waypoints.createPersonal(player, "guild.home", "Guild home",
-        new Location(player.getWorld(), 250, 80, -120),
-        WaypointMode.PROJECTED,
-        new WaypointStyle(0xFFF2C2, 0xA0243026));
+    new GuildMarkers().show(waypoints, player.getUniqueId(), player.getWorld().getName());
 }
 ```
 
@@ -216,9 +217,9 @@ Windows:
 
 Build outputs:
 
-- `plugin/target/VirtualWaypoints-1.2.0.jar` — the all-in-one server plugin.
-- `api/target/virtual-waypoints-api-1.2.0.jar` — API binary.
-- `api/target/virtual-waypoints-api-1.2.0-sources.jar` — API sources.
+- `plugin/target/VirtualWaypoints-2.0.0-SNAPSHOT.jar` — the all-in-one server plugin.
+- `api/target/virtual-waypoints-api-2.0.0-SNAPSHOT.jar` — API binary.
+- `api/target/virtual-waypoints-api-2.0.0-SNAPSHOT-sources.jar` — API sources.
 
 For the Java 21 compatibility build, build against Paper 1.21.7:
 
