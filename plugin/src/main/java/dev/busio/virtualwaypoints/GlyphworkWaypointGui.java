@@ -475,9 +475,9 @@ final class GlyphworkWaypointGui implements Listener {
         Scene.Builder b=Scene.builder("virtualwaypoints:settings",224,120).title(Component.text("Waypoint settings"))
                 .background();
         b.add(Label.of(8,8,"Projection distance").color(TextColor.color(0xFFFFFF)));
-        b.add(Button.of(128,4,88,18).text(v->(int)service.projectionDistance()+" blocks").onClick(c->{
-            if(!canChangeSettings(c))return;
-            service.projectionDistance(service.projectionDistance()>=256?1:Math.min(256,service.projectionDistance()+16));c.reopen();}));
+        b.add(Button.of(128,4,88,18).text(v->(int)service.projectionDistance(v.player())+" blocks")
+                .tooltip("Limited by view distance. The target stays at its real coordinates.")
+                .onClick(this::cycleProjectionDistance));
         b.add(Label.of(8,35,"Update interval").color(TextColor.color(0xFFFFFF)));
         b.add(Button.of(128,31,88,18).text(v->service.updateTicks()+" ticks").onClick(c->{
             if(!canChangeSettings(c))return;
@@ -489,9 +489,8 @@ final class GlyphworkWaypointGui implements Listener {
         b.add(Button.of(8,91,64,18).text("Back").onClick(c->c.back()));
         b.add(Button.of(112,91,104,18).text("Death history").onClick(c->c.open(deathHistoryScene())));
         b.plain(Label.of(0,0,"Settings: projection range, update interval, teleport duration."),
-                Button.of(0,0,120,18).text(v->"Projection distance: "+(int)service.projectionDistance()).onClick(c->{
-                     if(!canChangeSettings(c))return;
-                    service.projectionDistance(service.projectionDistance()>=256?1:Math.min(256,service.projectionDistance()+16));c.reopen();}),
+                Button.of(0,0,120,18).text(v->"Projection distance: "+(int)service.projectionDistance(v.player()))
+                        .onClick(this::cycleProjectionDistance),
                 Button.of(0,0,120,18).text(v->"Update interval: "+service.updateTicks()).onClick(c->{
                      if(!canChangeSettings(c))return;
                     service.updateTicks(service.updateTicks()>=20?1:service.updateTicks()+1);c.reopen();}),
@@ -501,6 +500,12 @@ final class GlyphworkWaypointGui implements Listener {
                 Button.of(0,0,120,18).text("Death history").onClick(c->c.open(deathHistoryScene())),
                 Button.of(0,0,120,18).text("Back").onClick(c->c.back()));
         return b.build();
+    }
+
+    private void cycleProjectionDistance(Click click) {
+        if (!canChangeSettings(click)) return;
+        service.cycleProjectionDistance(click.player());
+        click.reopen();
     }
 
     private boolean canChangeSettings(Click click) {

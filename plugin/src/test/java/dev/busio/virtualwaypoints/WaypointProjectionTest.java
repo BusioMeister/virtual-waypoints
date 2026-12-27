@@ -4,9 +4,53 @@ import org.bukkit.util.Vector;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class WaypointProjectionTest {
+    @Test
+    void largeSettingKeepsDisplayInsideFiveChunkViewAcrossThe95BlockBoundary() {
+        int limit = WaypointProjection.limit(5, 5, 6, 17);
+        assertEquals(48, limit);
+        Vector target = new Vector(-157, 69, 318);
+        for (int configured : new int[]{16, 48, 96, 208, 256}) {
+            for (int distance : new int[]{34, 94, 95, 96, 97, 208, 1000}) {
+                Vector viewer = target.clone().subtract(new Vector(distance, 0, 0));
+                Vector position = WaypointProjection.projectSent(viewer, target, Math.min(configured, limit),
+                        key -> Math.abs((int) key - (viewer.getBlockX() >> 4)) <= 5);
+                assertEquals(Math.min(distance, Math.min(48, configured)), position.distance(viewer), 1e-8);
+                assertEquals(distance, target.distance(viewer), 1e-8);
+            }
+        }
+    }
+
+    @Test
+    void settingsCycleStaysWithinViewerLimitEvenAfterApiOverride() {
+        assertEquals(16, WaypointProjection.limit(5, -1, -1, 2));
+        assertEquals(32, WaypointProjection.limit(12, 10, 4, 17));
+        assertEquals(48, WaypointProjection.limit(12, 5, -1, 17));
+        assertEquals(256, WaypointProjection.limit(32, 32, 32, 32));
+        double setting = 208;
+        for (int expected : new int[]{1, 16, 32, 48, 1, 16}) {
+            setting = WaypointProjection.nextDistance(setting, 48);
+            assertEquals(expected, setting);
+        }
+    }
+
+    @Test
+    void fallsBackAlongBearingUntilChunksArriveWithoutLoadingTargetChunk() {
+        Vector viewer = new Vector(-1, 70, -1);
+        Vector target = new Vector(-301, 70, -401);
+        long ownChunk = org.bukkit.Chunk.getChunkKey(-1, -1);
+        Vector fallback = WaypointProjection.projectSent(viewer, target, 48, key -> key == ownChunk);
+        assertEquals(12, fallback.distance(viewer), 1e-8);
+        assertEquals(1, fallback.clone().subtract(viewer).normalize()
+                .dot(target.clone().subtract(viewer).normalize()), 1e-8);
+        assertNull(WaypointProjection.projectSent(viewer, target, 48, key -> false));
+        assertEquals(48, WaypointProjection.projectSent(viewer, target, 48, key -> true)
+                .distance(viewer), 1e-8);
+    }
+
     @Test
     void projectedTargetStaysOnTheTrueBearingAndWithinConfiguredDistance() {
         Vector viewer = new Vector(2, 70, -5);

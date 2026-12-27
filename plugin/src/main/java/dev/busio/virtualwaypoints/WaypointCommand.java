@@ -123,18 +123,27 @@ public final class WaypointCommand implements CommandExecutor, TabCompleter {
         return true;
     }
 
+    private String distanceDescription(CommandSender sender) {
+        double configured = service.projectionDistance();
+        if (sender instanceof Player player) {
+            double effective = service.projectionDistance(player);
+            if (effective < configured) {
+                return configured + " blocks (your view distance limits projection to " + effective + " blocks).";
+            }
+        }
+        return configured + " blocks.";
+    }
+
     private boolean distance(CommandSender sender, String[] args) {
         if (args.length == 1) {
-            sender.sendMessage(Component.text("Projection distance: " + service.projectionDistance()
-                    + " blocks.", NamedTextColor.YELLOW));
+            sender.sendMessage(Component.text("Projection distance: " + distanceDescription(sender), NamedTextColor.YELLOW));
             return true;
         }
         if (args.length != 2) return usage(sender);
         if (sender instanceof Player player && !service.allowFeature(player, WaypointFeature.SETTINGS)) return true;
         try {
             service.projectionDistance(Double.parseDouble(args[1]));
-            sender.sendMessage(Component.text("Projection distance set to " + service.projectionDistance()
-                    + " blocks.", NamedTextColor.GREEN));
+            sender.sendMessage(Component.text("Projection distance set to " + distanceDescription(sender), NamedTextColor.GREEN));
         } catch (IllegalArgumentException exception) {
             sender.sendMessage(Component.text("Distance must be a number from 1 to 256.", NamedTextColor.RED));
         }

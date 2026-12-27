@@ -68,8 +68,8 @@ The GUI and waypoint visual assets are bundled into one resource pack inside the
 ## Install
 
 1. Download the JAR that matches your server:
-   - **Paper 1.21.7–26.3:** [`VirtualWaypoints-1.2.0-paper-1.21.7-to-26.3.jar`](release/v1.2.0/VirtualWaypoints-1.2.0-paper-1.21.7-to-26.3.jar)
-   - **Paper 26.3, Java 25:** [`VirtualWaypoints-1.2.0.jar`](release/v1.2.0/VirtualWaypoints-1.2.0.jar)
+   - **Paper 1.21.7–26.3, Java 21+:** [`VirtualWaypoints-1.2.1-paper-1.21.7-to-26.3.jar`](release/v1.2.1/VirtualWaypoints-1.2.1-paper-1.21.7-to-26.3.jar)
+   - **Paper 26.3, Java 25:** [`VirtualWaypoints-1.2.1.jar`](release/v1.2.1/VirtualWaypoints-1.2.1.jar)
 2. Put it in the server's `plugins/` directory.
 3. Restart the server.
 
@@ -115,6 +115,8 @@ Allow the configured port through the firewall, or serve it through your existin
 
 The distance, update interval, and display duration settings are runtime-wide values and reset to defaults after a server restart. Console may read or set these three values; the other waypoint subcommands are player-only.
 
+Projected displays stay inside the chunks sent to each player. The settings menu shows the effective cap for that player, leaving two chunks of margin where possible (48 blocks at view distance 5). A higher `/wp distance` or API setting still uses this cap. The label shows the actual distance to the target. `world` mode keeps the display at its real coordinates.
+
 ### Built-in GUI/resource-pack commands
 
 | Command | Permission | What it does |
@@ -149,7 +151,7 @@ Supported values: `CREATE`, `EDIT`, `DELETE`, `LOAD`, `SETTINGS`, and `DEATH_MAR
 
 Register once in your main class. VirtualWaypoints injects one shared `PluginWaypoints` instance into the objects you pass. Those objects can add, update and remove waypoints during gameplay without Bukkit imports, listener registration, service lookups or cleanup hooks.
 
-The API requires Java 21 and uses only `java.base`. On Paper, install the matching VirtualWaypoints plugin built from this branch. The 1.2.0 releases linked above use the old API and cannot run this example.
+The API requires Java 21 and uses only `java.base`. On Paper, install the matching VirtualWaypoints plugin built from this branch. The 1.2.1 releases linked above use the old API and cannot run this example.
 
 ### 1. Add the dependency
 
