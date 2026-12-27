@@ -1,17 +1,60 @@
-# VirtualWaypoints — Paper 1.21.7–26.3
+# VirtualWaypoints
 
 <p align="center">
-  <strong>One server plugin. No Forge. No client-side minimap mod.</strong><br>
-  Add waypoint markers to a Paper server and keep playing with a regular Java client.
+  <strong>Personal waypoints for Paper — no client mod required.</strong><br>
+  Point the way, track your last deaths, and keep playing with a regular Minecraft Java client.
 </p>
 
-VirtualWaypoints adds personal, persistent waypoints to Minecraft. Markers are virtual text displays sent only to the player who owns them: they are not saved as Bukkit entities, do not modify the world, and do not load the destination chunk.
+VirtualWaypoints adds persistent personal waypoints and clear in-world markers to Paper servers. Markers are virtual and only sent to their owner: they do not create Bukkit entities, change the world, or load destination chunks.
 
-The custom clickable GUI and packet handling are bundled into the plugin. A server owner installs **one JAR**; players do not need Forge, Fabric, or a client mod. The GUI resource pack is offered by the server and can fall back to a plain vanilla dialog.
+The clickable GUI, resource pack, and packet handling are bundled together. Install **one server JAR**; players need no Forge, Fabric, or minimap mod. If a custom GUI pack is unavailable, players can switch to a vanilla-dialog fallback.
+
+> **Latest release: 2.0.0** · Paper **1.21.7–26.3** · Java **21+** (Java 25 for Paper 26.3)
+>
+> [Download from GitHub](https://github.com/BusioMeister/virtual-waypoints/releases/tag/v2.0.0) · [Source code](https://github.com/BusioMeister/virtual-waypoints)
+
+## At a glance
+
+- **Personal and persistent:** save, edit, color, hide, and organize your own waypoint list.
+- **Two marker modes:** show the real destination or project a marker along its bearing.
+- **Death recovery:** keep up to three recent death locations and hide their markers without deleting history.
+- **One-JAR install:** the GUI assets and packet runtime are bundled; no client-side mod is needed.
+- **Plugin API:** other server plugins can create and manage session markers using the standalone Java API.
+
+## See it in game
+
+| Browse waypoints | Edit a waypoint |
+|---|---|
+| ![Waypoint list](docs/screenshots/waypoint-list.png) | ![Waypoint editor](docs/screenshots/waypoint-editor.png) |
+
+| Markers in the world | Find a death location |
+|---|---|
+| ![World waypoint markers](docs/screenshots/waypoint-markers.png) | ![Nearby death marker](docs/screenshots/death-marker-near.png) |
+
+<details>
+<summary>More screenshots: settings, inputs, distance labels, and death history</summary>
+
+| Settings | Projection distance |
+|---|---|
+| ![Waypoint settings](docs/screenshots/waypoint-settings.png) | ![Projection distance setting](docs/screenshots/waypoint-settings-distance.png) |
+
+| Enter a name | Enter coordinates |
+|---|---|
+| ![Waypoint name input](docs/screenshots/waypoint-name-input.png) | ![Coordinate input](docs/screenshots/waypoint-coordinates-input.png) |
+
+| Projected marker | Marker distance label |
+|---|---|
+| ![Projected marker](docs/screenshots/marker-projection.png) | ![Marker distance](docs/screenshots/marker-label-distance.png) |
+
+| Distant death marker | Death history |
+|---|---|
+| ![Distant death marker](docs/screenshots/death-marker-far.png) | ![Death history](docs/screenshots/death-history.png) |
+
+</details>
 
 ## Screenshots
 
-<details open>
+<details>
 <summary>Waypoint GUI and in-world markers</summary>
 
 | Waypoint list | Waypoint editor |

@@ -1,6 +1,7 @@
 package dev.busio.virtualwaypoints;
 
 import dev.busio.virtualwaypoints.api.PluginWaypoints;
+import dev.busio.virtualwaypoints.api.PersonalWaypointData;
 import dev.busio.virtualwaypoints.api.SessionMarker;
 import dev.busio.virtualwaypoints.api.VirtualWaypointsApi;
 import dev.busio.virtualwaypoints.api.WaypointFeature;
@@ -173,6 +174,21 @@ final class PaperWaypointsApi implements VirtualWaypointsApi, Listener {
     @Override
     public List<String> personalIds(UUID playerId) {
         return service.personalIds(player(playerId));
+    }
+
+    @Override
+    public List<PersonalWaypointData> personalWaypoints(UUID playerId) {
+        return service.personalWaypoints(player(playerId));
+    }
+
+    @Override
+    public void replacePersonalWaypoints(UUID playerId, List<PersonalWaypointData> waypoints) {
+        service.replacePersonalWaypoints(player(playerId), waypoints);
+    }
+
+    @Override
+    public void setPersonalWaypointsVisible(UUID playerId, boolean visible) {
+        service.setPersonalWaypointsVisible(player(playerId), visible);
     }
 
     @Override

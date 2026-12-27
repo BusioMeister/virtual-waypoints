@@ -2,6 +2,7 @@ target/
 test-server/run/
 .idea/
 *.iml
+modrinthKEY.txt
 .classpath
 .project
 .settings/

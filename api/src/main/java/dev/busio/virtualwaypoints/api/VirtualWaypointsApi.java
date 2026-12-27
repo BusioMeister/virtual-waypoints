@@ -84,6 +84,15 @@ public interface VirtualWaypointsApi {
     /** IDs of persistent user-owned markers, excluding session markers from other plugins. */
     List<String> personalIds(UUID playerId);
 
+    /** Returns a copy of the player's persistent waypoint data for a network transfer. */
+    List<PersonalWaypointData> personalWaypoints(UUID playerId);
+
+    /** Replaces persistent personal waypoints with transfer data, preserving other integrations' markers. */
+    void replacePersonalWaypoints(UUID playerId, List<PersonalWaypointData> waypoints);
+
+    /** Controls rendering only; hidden personal waypoints remain stored and transferable. */
+    void setPersonalWaypointsVisible(UUID playerId, boolean visible);
+
     /** Sets a per-player feature block until cleared or the player disconnects. Call on the server thread. */
     void setFeatureBlocked(UUID playerId, WaypointFeature feature, boolean blocked);
 

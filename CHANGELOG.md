@@ -1,5 +1,13 @@
 # Changelog
 
+# 2.1.0
+
+- Carry persistent personal waypoints across connected game sectors and hide
+  personal waypoint displays on Spawn without deleting player data.
+- Add API support for exporting, restoring, and controlling visibility of
+  personal waypoint data during network transfers.
+- Add global administrator waypoint support through the aiSector integration.
+
 # 2.0.0
 
 - Replace the Paper-coupled integration API with a standalone Java 21 API that

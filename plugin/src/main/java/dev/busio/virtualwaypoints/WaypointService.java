@@ -1,6 +1,7 @@
 package dev.busio.virtualwaypoints;
 
 import dev.busio.virtualwaypoints.api.WaypointFeature;
+import dev.busio.virtualwaypoints.api.PersonalWaypointData;
 import dev.busio.virtualwaypoints.api.WaypointMode;
 import dev.busio.virtualwaypoints.api.WaypointStyle;
 import com.github.retrooper.packetevents.PacketEvents;
@@ -88,6 +89,7 @@ public final class WaypointService implements Listener, AutoCloseable {
     private final Map<UUID, Map<String, Instance>> sessions = new HashMap<>();
     private final Map<UUID, List<Instance>> loadedWaypoints = new HashMap<>();
     private final Set<UUID> hiddenDeathMarkers = new HashSet<>();
+    private final Set<UUID> hiddenPersonalWaypoints = new HashSet<>();
     private final Map<UUID, EnumSet<WaypointFeature>> featureBlocks = new HashMap<>();
     private final EnumSet<WaypointFeature> serverFeatureBlocks = EnumSet.noneOf(WaypointFeature.class);
     private final int maxPersonalWaypoints;
@@ -361,6 +363,54 @@ public final class WaypointService implements Listener, AutoCloseable {
                 .filter(instance -> instance.personal).map(instance -> instance.id).toList();
     }
 
+    public List<PersonalWaypointData> personalWaypoints(Player player) {
+        return personalSnapshot(player.getUniqueId()).waypoints().stream()
+                .map(saved -> new PersonalWaypointData(saved.id(), saved.name(),
+                        new dev.busio.virtualwaypoints.api.WaypointPosition(
+                                saved.world(), saved.x(), saved.y(), saved.z()),
+                        saved.mode(), saved.style(), saved.enabled(), saved.death()))
+                .toList();
+    }
+
+    public void replacePersonalWaypoints(Player player, List<PersonalWaypointData> transferred) {
+        if (transferred == null || transferred.size() > maxPersonalWaypoints + DEATH_HISTORY_LIMIT) {
+            throw new IllegalArgumentException("Invalid transferred waypoint list");
+        }
+        Map<String, Instance> waypoints = sessions.computeIfAbsent(
+                player.getUniqueId(), ignored -> new LinkedHashMap<>());
+        waypoints.entrySet().removeIf(entry -> {
+            Instance instance = entry.getValue();
+            if (!instance.personal) return false;
+            hide(player, instance);
+            return true;
+        });
+        for (PersonalWaypointData data : transferred) {
+            if (data == null || data.id() == null || data.id().isBlank() || data.name() == null
+                    || data.position() == null || data.mode() == null || data.style() == null) {
+                throw new IllegalArgumentException("Invalid transferred waypoint");
+            }
+            var position = data.position();
+            PersonalWaypointStore.Saved saved = new PersonalWaypointStore.Saved(data.id(), data.name(),
+                        position.worldName(), position.x(), position.y(), position.z(),
+                    data.mode(), data.style(), data.enabled(), data.death());
+            waypoints.put(personalKey(data.id()), fromSaved(saved, true));
+        }
+        savePersonal(player);
+        refreshPlayer(player);
+    }
+
+    public void setPersonalWaypointsVisible(Player player, boolean visible) {
+        UUID playerId = player.getUniqueId();
+        if (visible) hiddenPersonalWaypoints.remove(playerId);
+        else {
+            hiddenPersonalWaypoints.add(playerId);
+            sessions.getOrDefault(playerId, Map.of()).values().stream()
+                    .filter(instance -> instance.personal).forEach(instance -> hide(player, instance));
+            loadedWaypoints.getOrDefault(playerId, List.of()).forEach(instance -> hide(player, instance));
+        }
+        refreshPlayer(player);
+    }
+
     PersonalWaypointView personalWaypoint(Player player, String id) {
         Map<String, Instance> waypoints = sessions.get(player.getUniqueId());
         if (waypoints == null) return null;
@@ -564,9 +614,11 @@ public final class WaypointService implements Listener, AutoCloseable {
     private Collection<Instance> activeWaypoints(UUID playerId) {
         Map<String, Instance> own = sessions.getOrDefault(playerId, Map.of());
         List<Instance> loaded = loadedWaypoints.get(playerId);
-        if (loaded == null) return own.values();
+        if (loaded == null) return own.values().stream()
+                .filter(instance -> !instance.personal || !hiddenPersonalWaypoints.contains(playerId)).toList();
 
-        List<Instance> active = new ArrayList<>(loaded);
+        List<Instance> active = new ArrayList<>();
+        if (!hiddenPersonalWaypoints.contains(playerId)) active.addAll(loaded);
         own.values().stream().filter(instance -> !instance.personal).forEach(active::add);
         return active;
     }
@@ -627,6 +679,7 @@ public final class WaypointService implements Listener, AutoCloseable {
         UUID playerId = event.getPlayer().getUniqueId();
         loadedWaypoints.remove(playerId);
         hiddenDeathMarkers.remove(playerId);
+        hiddenPersonalWaypoints.remove(playerId);
         featureBlocks.remove(playerId);
         sessions.remove(playerId);
     }
