@@ -69,7 +69,7 @@ The GUI and waypoint visual assets are bundled into one resource pack inside the
 
 1. Download the JAR that matches your server:
    - **Paper 1.21.7–26.3:** [`VirtualWaypoints-1.2.0-paper-1.21.7-to-26.3.jar`](release/v1.2.0/VirtualWaypoints-1.2.0-paper-1.21.7-to-26.3.jar)
-   - **Paper 26.3, Java 25:** [`VirtualWaypoints-1.2.0.jar`](release/v1.2.0/VirtualWaypoints-1.2.0.jar)
+   - **Paper 26.3, Java 25:** [`VirtualWaypoints-1.2.1.jar`](release/v1.2.1/VirtualWaypoints-1.2.1.jar)
 2. Put it in the server's `plugins/` directory.
 3. Restart the server.
 
@@ -114,6 +114,8 @@ Allow the configured port through the firewall, or serve it through your existin
 | `/wp clear` | Remove all of your saved personal waypoints. |
 
 The distance, update interval, and display duration settings are runtime-wide values and reset to defaults after a server restart. Console may read or set these three values; the other waypoint subcommands are player-only.
+
+Projected displays stay inside the chunks sent to each player. The settings menu shows the effective cap for that player, leaving two chunks of margin where possible (48 blocks at view distance 5). A higher `/wp distance` or API setting still uses this cap. The label shows the actual distance to the target. `world` mode keeps the display at its real coordinates.
 
 ### Built-in GUI/resource-pack commands
 
@@ -216,7 +218,7 @@ Windows:
 
 Build outputs:
 
-- `plugin/target/VirtualWaypoints-1.2.0.jar` — the all-in-one server plugin.
+- `plugin/target/VirtualWaypoints-1.2.1.jar` — the all-in-one server plugin.
 - `api/target/virtual-waypoints-api-1.2.0.jar` — API binary.
 - `api/target/virtual-waypoints-api-1.2.0-sources.jar` — API sources.
 

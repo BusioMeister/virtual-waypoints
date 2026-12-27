@@ -400,6 +400,19 @@ public final class WaypointService implements VirtualWaypointsApi, Listener, Aut
         return projectionDistance;
     }
 
+    private int projectionLimit(Player player) {
+        return WaypointProjection.limit(player.getWorld().getViewDistance(), player.getViewDistance(),
+                player.getSendViewDistance(), player.getClientViewDistance());
+    }
+
+    double projectionDistance(Player player) {
+        return Math.min(projectionDistance, projectionLimit(player));
+    }
+
+    void cycleProjectionDistance(Player player) {
+        projectionDistance(WaypointProjection.nextDistance(projectionDistance, projectionLimit(player)));
+    }
+
     public void projectionDistance(double distance) {
         if (!Double.isFinite(distance) || distance < 1.0 || distance > 256.0) {
             throw new IllegalArgumentException("Projection distance must be between 1 and 256 blocks");
@@ -540,6 +553,7 @@ public final class WaypointService implements VirtualWaypointsApi, Listener, Aut
     private Map<Instance, Location> renderLocations(Player player, Iterable<Instance> waypoints) {
         Map<Instance, Location> positions = new HashMap<>();
         Location eye = player.getEyeLocation();
+        double range = projectionDistance(player);
         List<Instance> ordered = new ArrayList<>();
         waypoints.forEach(ordered::add);
         ordered.sort(Comparator.comparing((Instance instance) -> instance.id)
@@ -553,7 +567,7 @@ public final class WaypointService implements VirtualWaypointsApi, Listener, Aut
             } else {
                 // Keep each marker on its true bearing. Screen-plane spacing made nearby markers
                 // drift sideways as the viewer turned and moved; overlap is preferable to drift.
-                positions.put(instance, WaypointProjection.project(eye, target, projectionDistance));
+                positions.put(instance, WaypointProjection.project(eye, target, range, player::isChunkSent));
             }
         }
         return positions;

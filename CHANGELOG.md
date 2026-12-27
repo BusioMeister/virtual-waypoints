@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.2.1
+
+- Keep projected waypoint displays within chunks sent to each player, including
+  when the configured/API projection distance exceeds their view distance.
+- Show and cycle the effective per-player projection range in the settings UI.
+- Preserve the waypoint's true target distance and bearing, and use only already
+  sent chunks for virtual displays.
+
 ## 1.2.0
 
 - Package the GUI engine and packet transport in the VirtualWaypoints plugin JAR.

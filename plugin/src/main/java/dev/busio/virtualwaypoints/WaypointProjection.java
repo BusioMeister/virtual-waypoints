@@ -3,14 +3,44 @@ package dev.busio.virtualwaypoints;
 import org.bukkit.Location;
 import org.bukkit.util.Vector;
 
+import java.util.function.LongPredicate;
+
 final class WaypointProjection {
     private WaypointProjection() {}
 
-    static Location project(Location viewer, Location target, double maximumDistance) {
+    // Keep two chunks of headroom for movement and the edge of the client's chunk cache.
+    static int limit(int worldView, int playerView, int sendView, int clientView) {
+        int chunks = worldView;
+        if (playerView > 0) chunks = Math.min(chunks, playerView);
+        if (sendView > 0) chunks = Math.min(chunks, sendView);
+        if (clientView > 0) chunks = Math.min(chunks, clientView);
+        return Math.clamp(chunks - 2, 1, 16) * 16;
+    }
+
+    static int nextDistance(double current, int limit) {
+        return current >= limit ? 1 : Math.min(limit, ((int) current / 16 + 1) * 16);
+    }
+
+    static Location project(Location viewer, Location target, double maximumDistance, LongPredicate sent) {
         if (viewer.getWorld() == null || viewer.getWorld() != target.getWorld()) return null;
-        Vector projected = project(viewer.toVector(), target.toVector(), maximumDistance);
+        Vector projected = projectSent(viewer.toVector(), target.toVector(), maximumDistance, sent);
+        if (projected == null) return null;
         return new Location(viewer.getWorld(), projected.getX(), projected.getY(), projected.getZ(),
                 target.getYaw(), target.getPitch());
+    }
+
+    static Vector projectSent(Vector viewer, Vector target, double maximumDistance, LongPredicate sent) {
+        // After a teleport or a view-distance change even nearby chunks may still be in transit.
+        // Walk back along the same bearing without loading chunks on the server.
+        double range = maximumDistance;
+        while (true) {
+            Vector projected = project(viewer, target, range);
+            if (sent.test(org.bukkit.Chunk.getChunkKey(projected.getBlockX() >> 4, projected.getBlockZ() >> 4))) {
+                return projected;
+            }
+            if (range <= 1) return null;
+            range = Math.max(1, Math.min(range, projected.distance(viewer)) / 2);
+        }
     }
 
     static Vector project(Vector viewer, Vector target, double maximumDistance) {
