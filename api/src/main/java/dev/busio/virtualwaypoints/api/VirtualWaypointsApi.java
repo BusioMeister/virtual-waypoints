@@ -15,6 +15,14 @@ public interface VirtualWaypointsApi {
     }
 
     /**
+     * Binds the owner once and injects the same handle into all supplied instances.
+     * Each target must declare or inherit a mutable @InjectWaypoints PluginWaypoints field.
+     */
+    default PluginWaypoints register(String owner, Object... targets) {
+        return new PluginWaypoints(this, owner).inject(targets);
+    }
+
+    /**
      * Supplies session markers for current players and each new session.
      * Register once per integration using its exact name. Registering again replaces
      * the previous provider. The host removes its markers when the integration stops.

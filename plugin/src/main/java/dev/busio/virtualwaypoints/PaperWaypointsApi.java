@@ -1,5 +1,6 @@
 package dev.busio.virtualwaypoints;
 
+import dev.busio.virtualwaypoints.api.PluginWaypoints;
 import dev.busio.virtualwaypoints.api.SessionMarker;
 import dev.busio.virtualwaypoints.api.VirtualWaypointsApi;
 import dev.busio.virtualwaypoints.api.WaypointFeature;
@@ -32,6 +33,12 @@ final class PaperWaypointsApi implements VirtualWaypointsApi, Listener {
         this.service = service;
         this.providers = new MarkerProviders(this::replaceMarkers,
                 (message, error) -> server.getLogger().log(Level.WARNING, message, error));
+    }
+
+    @Override
+    public PluginWaypoints register(String owner, Object... targets) {
+        requireOwner(owner);
+        return VirtualWaypointsApi.super.register(owner, targets);
     }
 
     @Override

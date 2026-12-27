@@ -147,17 +147,13 @@ Supported values: `CREATE`, `EDIT`, `DELETE`, `LOAD`, `SETTINGS`, and `DEATH_MAR
 
 ## Standalone Java API (2.0.0-SNAPSHOT)
 
-The `api` module requires only Java 21 or newer. It defines a service contract. Pass a `VirtualWaypointsApi` implementation into your application code. The Paper plugin provides one at runtime, and tests or other platforms can supply their own.
+Register once in your main class. VirtualWaypoints injects one shared `PluginWaypoints` instance into the objects you pass. Those objects can add, update and remove waypoints during gameplay without Bukkit imports, listener registration, service lookups or cleanup hooks.
 
-**Migration from 1.2.0:** Recompile integrations against the new API and deploy the matching plugin from this branch. The release JARs above use the old signatures. Replace `Player` with its UUID, `Location` with `WaypointPosition` (world name and coordinates), and Adventure components with plain strings.
+The API requires Java 21 and uses only `java.base`. On Paper, install the matching VirtualWaypoints plugin built from this branch. The 1.2.0 releases linked above use the old API and cannot run this example.
 
-Build and install just the API from the repository root:
+### 1. Add the dependency
 
-```sh
-./mvnw -f api/pom.xml clean install
-```
-
-For Paper integrations, use the provided scope because the server plugin bundles the API:
+Install the API locally from this repository with `./mvnw -f api/pom.xml clean install` (Windows: `.\mvnw.cmd -f api/pom.xml clean install`). Add the dependency to your plugin's POM. Keep it `provided` so both plugins share the same API classes.
 
 ```xml
 <dependency>
@@ -168,72 +164,96 @@ For Paper integrations, use the provided scope because the server plugin bundles
 </dependency>
 ```
 
-Declare the runtime dependency in the integrating plugin's `plugin.yml`:
+For this example, put the following in your plugin's `src/main/resources/plugin.yml`. The dependency ensures VirtualWaypoints is enabled first.
 
 ```yaml
+name: CampPlugin
+version: '1.0'
+main: example.CampPlugin
+api-version: '1.21'
 depend: [VirtualWaypoints]
+commands:
+  camp:
+    usage: /camp <set|remove>
 ```
 
-### Dynamic markers
+### 2. Register once in the main class
 
-Call this on the server thread whenever a quest starts, a target moves, or the label changes. No provider or listener registration is required.
-
-```java
-var api = VirtualWaypointsApi.get();
-var target = new WaypointPosition("world", 250, 80, -120);
-var style = WaypointStyle.of(0x72C7B5, 0xA0243026);
-api.registerMarker(getName(), playerId,
-        new SessionMarker("quest", target, "Find the camp", WaypointMode.WORLD, style));
-```
-
-Registering the same ID again replaces that player's marker. IDs are case-insensitive and scoped to the owning plugin. Omit the mode to use `PROJECTED`, or omit both mode and style for defaults. Remove it early with `api.unregisterMarker(getName(), playerId, "quest")`. Logout and plugin disable clean it up automatically.
-
-Dynamic markers are separate from automatic lists, even with identical IDs. Reserve the `dynamic:` and `managed:` prefixes when using direct operations.
-
-### Automatic session markers
-
-Register in your plugin at startup or later. Call `VirtualWaypointsApi.get().unregisterMarkers(getName())` to stop the provider and clear its list. No Bukkit listeners, scheduler, service lookup, or disable hook are needed. Keep the API dependency provided so both plugins share the same classes.
+In `example/CampPlugin.java`, create your services and pass all injection targets to one call in `onEnable()`. The command below exercises both operations. An existing plugin can call the same methods from its own game logic.
 
 ```java
-import dev.busio.virtualwaypoints.api.*;
-import java.util.List;
+package example;
+
+import dev.busio.virtualwaypoints.api.VirtualWaypointsApi;
+import dev.busio.virtualwaypoints.api.WaypointPosition;
+import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 
-public final class GuildPlugin extends JavaPlugin {
+public final class CampPlugin extends JavaPlugin {
+    private final CampWaypoints camps = new CampWaypoints();
+
     @Override
     public void onEnable() {
-        var base = new WaypointPosition("world", 250, 80, -120);
-        VirtualWaypointsApi.get().registerMarkers(getName(), playerId ->
-                List.of(new SessionMarker("base", base, "Guild base")));
+        VirtualWaypointsApi.get().register(getName(), camps);
+
+        getCommand("camp").setExecutor((sender, command, label, args) -> {
+            if (!(sender instanceof Player player) || args.length != 1) return false;
+            var id = player.getUniqueId();
+            switch (args[0]) {
+                case "set" -> {
+                    var pos = player.getLocation();
+                    camps.set(id, new WaypointPosition(player.getWorld().getName(),
+                            pos.getX(), pos.getY(), pos.getZ()));
+                    player.sendMessage("Camp waypoint set.");
+                }
+                case "remove" -> player.sendMessage(camps.remove(id)
+                        ? "Camp waypoint removed." : "No camp waypoint.");
+                default -> { return false; }
+            }
+            return true;
+        });
     }
 }
 ```
 
-VirtualWaypoints calls the function for online players immediately and again at each login. Return the complete list for that UUID, or an empty list to show nothing. Use unique, case-insensitive IDs within your list. The host prefixes them with `managed:<lowercase plugin name>:`. Reserve that prefix for automatic markers. Logout clears the player's session. Disabling your plugin removes its provider and managed markers.
+For several services, use `VirtualWaypointsApi.get().register(getName(), camps, quests, guilds)` once. Only the supplied instances receive the shared object. Each needs a mutable, non-static `PluginWaypoints` field annotated with `@InjectWaypoints`. Use the field after registration, never in the constructor.
 
-The function runs on the server thread. Read cached data and avoid blocking I/O. When your data changes, call `VirtualWaypointsApi.get().refreshMarkers(getName(), playerId)` on that thread for the affected online player. Registering again replaces the function and refreshes everyone. A failed function or unavailable world is logged and leaves the previous list in place.
+### 3. Inject the field and change waypoints at runtime
 
-### Direct operations
-
-Application code can use the service without Paper:
+In `example/CampWaypoints.java`, use the injected field directly. There is no need to pass the plugin name or API into each operation.
 
 ```java
+package example;
+
 import dev.busio.virtualwaypoints.api.*;
 import java.util.UUID;
 
-class GuildMarkers {
-    void show(VirtualWaypointsApi waypoints, UUID playerId, String worldName) {
-        var base = new WaypointPosition(worldName, 250, 80, -120);
-        waypoints.putMarker(playerId, "myplugin:base", base, "My base");
-        waypoints.createPersonal(playerId, "guild.home", "Guild home", base,
-                WaypointMode.PROJECTED, WaypointStyle.DEFAULT);
+final class CampWaypoints {
+    @InjectWaypoints
+    private PluginWaypoints waypoints;
+
+    void set(UUID playerId, WaypointPosition target) {
+        var style = WaypointStyle.of(0x72C7B5, 0xA0243026);
+        waypoints.add(playerId, new SessionMarker("camp", target, "Camp", style));
+    }
+
+    boolean remove(UUID playerId) {
+        return waypoints.remove(playerId, "camp");
     }
 }
 ```
 
-Pass `VirtualWaypointsApi.get()` to the application after VirtualWaypoints enables. Call the service on the server thread with an online player and a loaded world. An offline player or unavailable world raises `IllegalArgumentException`.
+Run `/camp set`, move away and run it again to move the same waypoint. Run `/camp remove` twice to see the difference between removal and an absent ID. IDs are case-insensitive and scoped to the player and plugin. Services within one plugin share IDs, so use distinct names such as `quest:camp` and `guild:camp`.
 
-`putMarker` creates a session-only marker with a caller-supplied ID. Use a plugin-specific prefix and remove direct markers yourself if disabling before logout. `createPersonal` creates a persistent player waypoint. The API also supports mode/style changes, removal, listing IDs, and session feature blocks. See [`api/src/main/java`](api/src/main/java/dev/busio/virtualwaypoints/api) for the full interface and enums.
+- Call the API on the server thread with an online player and a loaded world.
+- `SessionMarker` defaults to `PROJECTED`. Use `new SessionMarker(id, target, text, WaypointMode.WORLD, style)` for a fixed position. Text uses RGB and the background uses ARGB.
+- Logout or plugin disable clears dynamic waypoints. For a permanent player-owned waypoint, use `VirtualWaypointsApi.get().createPersonal(...)`. Personal waypoints are separate from the injected session operations.
+
+### Optional automatic lists
+
+Use the same injected field for a list that should appear for current players and on every login. Call `waypoints.registerMarkers(playerId -> List.of(...))` once per plugin. Return cached markers for that UUID, or an empty list. Registering again replaces the provider. Call `waypoints.refreshMarkers(playerId)` after data changes or `waypoints.unregisterMarkers()` to stop the provider and clear its list.
+
+Automatic lists and dynamic waypoints are independent, even when IDs match. Refreshing a list leaves dynamic markers intact. Reserve the `managed:` and `dynamic:` prefixes when using the [lower-level API](api/src/main/java/dev/busio/virtualwaypoints/api/VirtualWaypointsApi.java).
 
 ## Build from source
 
