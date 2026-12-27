@@ -1,5 +1,14 @@
 # Changelog
 
+# 2.0.0
+
+- Replace the Paper-coupled integration API with a standalone Java 21 API that
+  depends only on `java.base`.
+- Add plugin-scoped waypoint providers for other plugins to register and manage
+  their own markers.
+- Add temporary session markers with player lifecycle cleanup and styling.
+- Bundle the API adapter and packet runtime in the all-in-one plugin JAR.
+
 ## 1.2.1
 
 - Keep projected waypoint displays within chunks sent to each player, including

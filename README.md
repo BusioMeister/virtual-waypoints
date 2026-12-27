@@ -65,7 +65,7 @@ The GUI and waypoint visual assets are bundled into one resource pack inside the
 
 ## Install
 
-1. [Build from source](#build-from-source) and use `plugin/target/VirtualWaypoints-2.0.0-SNAPSHOT.jar` on all supported Paper versions.
+1. Download `VirtualWaypoints-2.0.0-paper-1.21.7-to-26.3.jar` from the [GitHub release](https://github.com/BusioMeister/virtual-waypoints/releases/tag/v2.0.0) or build from source.
 2. Put it in the server's `plugins/` directory.
 3. Restart the server.
 
@@ -151,7 +151,7 @@ Supported values: `CREATE`, `EDIT`, `DELETE`, `LOAD`, `SETTINGS`, and `DEATH_MAR
 
 `personal-waypoints.maximum-per-player` sets the personal waypoint limit (default 50, accepted range 1–500).
 
-## Standalone Java API (2.0.0-SNAPSHOT)
+## Standalone Java API (2.0.0)
 
 Register once in your main class. VirtualWaypoints injects one shared `PluginWaypoints` instance into the objects you pass. Those objects can add, update and remove waypoints during gameplay without Bukkit imports, listener registration, service lookups or cleanup hooks.
 
@@ -165,7 +165,7 @@ Install the API locally from this repository with `./mvnw -f api/pom.xml clean i
 <dependency>
   <groupId>dev.busio</groupId>
   <artifactId>virtual-waypoints-api</artifactId>
-  <version>2.0.0-SNAPSHOT</version>
+  <version>2.0.0</version>
   <scope>provided</scope>
 </dependency>
 ```
@@ -277,9 +277,9 @@ Windows:
 
 Build outputs:
 
-- `plugin/target/VirtualWaypoints-2.0.0-SNAPSHOT.jar` — the all-in-one server plugin.
-- `api/target/virtual-waypoints-api-2.0.0-SNAPSHOT.jar` — API binary.
-- `api/target/virtual-waypoints-api-2.0.0-SNAPSHOT-sources.jar` — API sources.
+- `plugin/target/VirtualWaypoints-2.0.0.jar` — the all-in-one server plugin.
+- `api/target/virtual-waypoints-api-2.0.0.jar` — API binary.
+- `api/target/virtual-waypoints-api-2.0.0-sources.jar` — API sources.
 
 ## Local test server
 
