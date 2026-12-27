@@ -68,7 +68,7 @@ The GUI and waypoint visual assets are bundled into one resource pack inside the
 ## Install
 
 1. Download the JAR that matches your server:
-   - **Paper 1.21.7–26.3:** [`VirtualWaypoints-1.2.0-paper-1.21.7-to-26.3.jar`](release/v1.2.0/VirtualWaypoints-1.2.0-paper-1.21.7-to-26.3.jar)
+   - **Paper 1.21.7–26.3, Java 21+:** [`VirtualWaypoints-1.2.1-paper-1.21.7-to-26.3.jar`](release/v1.2.1/VirtualWaypoints-1.2.1-paper-1.21.7-to-26.3.jar)
    - **Paper 26.3, Java 25:** [`VirtualWaypoints-1.2.1.jar`](release/v1.2.1/VirtualWaypoints-1.2.1.jar)
 2. Put it in the server's `plugins/` directory.
 3. Restart the server.
@@ -219,8 +219,8 @@ Windows:
 Build outputs:
 
 - `plugin/target/VirtualWaypoints-1.2.1.jar` — the all-in-one server plugin.
-- `api/target/virtual-waypoints-api-1.2.0.jar` — API binary.
-- `api/target/virtual-waypoints-api-1.2.0-sources.jar` — API sources.
+- `api/target/virtual-waypoints-api-1.2.1.jar` — API binary.
+- `api/target/virtual-waypoints-api-1.2.1-sources.jar` — API sources.
 
 For the Java 21 compatibility build, build against Paper 1.21.7:
 

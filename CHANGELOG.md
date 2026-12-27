@@ -7,6 +7,7 @@
 - Show and cycle the effective per-player projection range in the settings UI.
 - Preserve the waypoint's true target distance and bearing, and use only already
   sent chunks for virtual displays.
+- Publish Java 21 and Java 25 server JAR variants.
 
 ## 1.2.0
 

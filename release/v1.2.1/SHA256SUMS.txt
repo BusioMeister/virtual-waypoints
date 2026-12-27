@@ -1,1 +1,2 @@
+63b5ba9a332e4171abebd29bb40c275e6d772d5a024f68bde8f91aa9d0e1b24a  VirtualWaypoints-1.2.1-paper-1.21.7-to-26.3.jar
 5cf8b0c7b186aa15001156a665b9b332ef2ff6049ab9c5957b0bae477d136b33  VirtualWaypoints-1.2.1.jar
