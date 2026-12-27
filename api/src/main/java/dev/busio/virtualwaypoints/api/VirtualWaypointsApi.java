@@ -15,11 +15,23 @@ public interface VirtualWaypointsApi {
     }
 
     /**
-     * Supplies projected markers for current players and each new session.
+     * Supplies session markers for current players and each new session.
      * Register once per integration using its exact name. Registering again replaces
      * the previous provider. The host removes its markers when the integration stops.
      */
     void registerMarkers(String owner, Function<UUID, List<SessionMarker>> provider);
+
+    /** Stops the provider and clears its list, preserving individually registered markers. */
+    void unregisterMarkers(String owner);
+
+    /**
+     * Adds or replaces one marker for an online player until logout or owner shutdown.
+     * The case-insensitive ID is independent of the list supplied by registerMarkers.
+     */
+    void registerMarker(String owner, UUID playerId, SessionMarker marker);
+
+    /** Removes only the individually registered marker. Returns false if absent. */
+    boolean unregisterMarker(String owner, UUID playerId, String id);
 
     /** Re-evaluates one integration's markers after its data changes. */
     void refreshMarkers(String owner, UUID playerId);

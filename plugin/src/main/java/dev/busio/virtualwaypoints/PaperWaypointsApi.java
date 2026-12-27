@@ -36,11 +36,35 @@ final class PaperWaypointsApi implements VirtualWaypointsApi, Listener {
 
     @Override
     public void registerMarkers(String owner, Function<UUID, List<SessionMarker>> provider) {
+        requireOwner(owner);
+        providers.register(owner, provider, onlineIds());
+    }
+
+    @Override
+    public void unregisterMarkers(String owner) {
+        requireOwner(owner);
+        providers.remove(owner, onlineIds());
+    }
+
+    @Override
+    public void registerMarker(String owner, UUID playerId, SessionMarker marker) {
+        requireOwner(owner);
+        var resolved = resolve(providers.dynamicId(owner, marker.id()), marker);
+        service.putMarker(player(playerId), resolved);
+        providers.trackDynamic(owner);
+    }
+
+    @Override
+    public boolean unregisterMarker(String owner, UUID playerId, String id) {
+        requireOwner(owner);
+        return service.removeSessionMarker(player(playerId), providers.dynamicId(owner, id));
+    }
+
+    private void requireOwner(String owner) {
         var plugin = server.getPluginManager().getPlugin(owner);
         if (plugin == null || !plugin.isEnabled() || !plugin.getName().equals(owner)) {
             throw new IllegalArgumentException("Expected the exact name of an enabled plugin: " + owner);
         }
-        providers.register(owner, provider, onlineIds());
     }
 
     @Override
@@ -55,7 +79,7 @@ final class PaperWaypointsApi implements VirtualWaypointsApi, Listener {
 
     @EventHandler
     public void onDisable(PluginDisableEvent event) {
-        providers.remove(event.getPlugin().getName(), onlineIds());
+        providers.disable(event.getPlugin().getName(), onlineIds());
     }
 
     void clearProviders() {
@@ -68,9 +92,13 @@ final class PaperWaypointsApi implements VirtualWaypointsApi, Listener {
 
     private void replaceMarkers(UUID playerId, String prefix, List<SessionMarker> markers) {
         Player player = player(playerId);
-        var resolved = markers.stream().map(marker -> new WaypointService.Marker(
-                prefix + marker.id(), location(marker.target()), Component.text(marker.text()))).toList();
+        var resolved = markers.stream().map(marker -> resolve(prefix + marker.id(), marker)).toList();
         service.replaceMarkers(player, prefix, resolved);
+    }
+
+    private WaypointService.Marker resolve(String id, SessionMarker marker) {
+        return new WaypointService.Marker(id, location(marker.target()), Component.text(marker.text()),
+                marker.mode(), marker.style());
     }
 
     private Player player(UUID id) {

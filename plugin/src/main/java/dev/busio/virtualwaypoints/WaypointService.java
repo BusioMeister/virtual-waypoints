@@ -188,21 +188,31 @@ public final class WaypointService implements Listener, AutoCloseable {
      * same packet renderer, chunk-unload recovery, size and background behavior as /waypoint.
      */
     public void putMarker(Player player, String id, Location target, Component text) {
-        storeMarker(player, id, target, text);
+        putMarker(player, new Marker(id, target, text, WaypointMode.PROJECTED, WaypointStyle.DEFAULT));
+    }
+
+    void putMarker(Player player, Marker marker) {
+        storeMarker(player, marker);
         refreshPlayer(player);
     }
 
-    record Marker(String id, Location target, Component text) {}
+    boolean removeSessionMarker(Player player, String id) {
+        return removeByStorageKey(player, apiKey(id));
+    }
+
+    record Marker(String id, Location target, Component text, WaypointMode mode, WaypointStyle style) {}
 
     void replaceMarkers(Player player, String prefix, List<Marker> markers) {
         removeMarkers(player, prefix);
         for (Marker marker : markers) {
-            storeMarker(player, marker.id(), marker.target(), marker.text());
+            storeMarker(player, marker);
         }
         if (!markers.isEmpty()) refreshPlayer(player);
     }
 
-    private void storeMarker(Player player, String id, Location target, Component text) {
+    private void storeMarker(Player player, Marker marker) {
+        String id = marker.id();
+        Location target = marker.target();
         String key = apiKey(id);
         Map<String, Instance> waypoints = sessions.computeIfAbsent(
                 player.getUniqueId(), ignored -> new LinkedHashMap<>());
@@ -214,9 +224,10 @@ public final class WaypointService implements Listener, AutoCloseable {
         } else {
             instance.target = WaypointTarget.at(target);
         }
-        instance.mode = WaypointMode.PROJECTED;
-        instance.style = WaypointStyle.DEFAULT;
-        instance.customText = text;
+        instance.mode = marker.mode();
+        if (!instance.style.equals(marker.style())) instance.lastText = null;
+        instance.style = marker.style();
+        instance.customText = marker.text().color(TextColor.color(marker.style().textRgb()));
     }
 
     public void removeMarkers(Player player, String idPrefix) {
@@ -263,6 +274,9 @@ public final class WaypointService implements Listener, AutoCloseable {
         if (instance == null || style == null) return false;
         if (instance.personal && isFeatureBlocked(player, WaypointFeature.EDIT)) return false;
         instance.style = style;
+        if (instance.customText != null) {
+            instance.customText = instance.customText.color(TextColor.color(style.textRgb()));
+        }
         instance.lastText = null;
         if (instance.personal) savePersonal(player);
         refreshPlayer(player);

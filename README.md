@@ -174,9 +174,25 @@ Declare the runtime dependency in the integrating plugin's `plugin.yml`:
 depend: [VirtualWaypoints]
 ```
 
+### Dynamic markers
+
+Call this on the server thread whenever a quest starts, a target moves, or the label changes. No provider or listener registration is required.
+
+```java
+var api = VirtualWaypointsApi.get();
+var target = new WaypointPosition("world", 250, 80, -120);
+var style = WaypointStyle.of(0x72C7B5, 0xA0243026);
+api.registerMarker(getName(), playerId,
+        new SessionMarker("quest", target, "Find the camp", WaypointMode.WORLD, style));
+```
+
+Registering the same ID again replaces that player's marker. IDs are case-insensitive and scoped to the owning plugin. Omit the mode to use `PROJECTED`, or omit both mode and style for defaults. Remove it early with `api.unregisterMarker(getName(), playerId, "quest")`. Logout and plugin disable clean it up automatically.
+
+Dynamic markers are separate from automatic lists, even with identical IDs. Reserve the `dynamic:` and `managed:` prefixes when using direct operations.
+
 ### Automatic session markers
 
-Register once in your plugin. No Bukkit listeners, scheduler, service lookup, or disable hook are needed. Keep the API dependency provided so both plugins share the same classes.
+Register in your plugin at startup or later. Call `VirtualWaypointsApi.get().unregisterMarkers(getName())` to stop the provider and clear its list. No Bukkit listeners, scheduler, service lookup, or disable hook are needed. Keep the API dependency provided so both plugins share the same classes.
 
 ```java
 import dev.busio.virtualwaypoints.api.*;

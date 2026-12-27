@@ -55,4 +55,21 @@ class MarkerProvidersTest {
         providers.clear();
         assertThrows(IllegalArgumentException.class, () -> providers.refresh("Guild", player));
     }
+
+    @Test
+    void dynamicIdsSurviveProviderRefreshAndAreCleanedUpOnDisable() {
+        var id = providers.dynamicId("Guild", "Base");
+        assertEquals(id, providers.dynamicId("Guild", "base"));
+        assertNotEquals(id, providers.dynamicId("Shop", "base"));
+        providers.trackDynamic("Guild");
+        providers.trackDynamic("Shop");
+        providers.register("Guild", uuid -> List.of(base), List.of(player));
+        providers.refresh("Guild", player);
+        providers.remove("Guild", List.of(player));
+        assertTrue(visible.keySet().stream().noneMatch(id::startsWith));
+        visible.clear();
+        providers.disable("Guild", List.of(player));
+        assertEquals(Map.of("dynamic:guild:", List.of()), visible);
+        assertTrue(id.startsWith("dynamic:guild:"));
+    }
 }

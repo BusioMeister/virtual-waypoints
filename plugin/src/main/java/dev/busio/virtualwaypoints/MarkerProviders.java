@@ -3,10 +3,12 @@ package dev.busio.virtualwaypoints;
 import dev.busio.virtualwaypoints.api.SessionMarker;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
@@ -17,6 +19,7 @@ final class MarkerProviders {
     }
 
     private final Map<String, Function<UUID, List<SessionMarker>>> providers = new HashMap<>();
+    private final Set<String> dynamicOwners = new HashSet<>();
     private final Sink sink;
     private final BiConsumer<String, Throwable> report;
 
@@ -45,7 +48,28 @@ final class MarkerProviders {
         }
     }
 
+    String dynamicId(String owner, String id) {
+        if (id == null || id.isBlank()) throw new IllegalArgumentException("Marker ID is required");
+        return dynamicPrefix(owner) + id.toLowerCase(Locale.ROOT);
+    }
+
+    private static String dynamicPrefix(String owner) {
+        return "dynamic:" + owner.toLowerCase(Locale.ROOT) + ":";
+    }
+
+    void trackDynamic(String owner) {
+        dynamicOwners.add(owner);
+    }
+
+    void disable(String owner, List<UUID> online) {
+        remove(owner, online);
+        if (dynamicOwners.remove(owner)) {
+            online.forEach(player -> sink.replace(player, dynamicPrefix(owner), List.of()));
+        }
+    }
+
     void clear() {
+        dynamicOwners.clear();
         providers.clear();
     }
 
